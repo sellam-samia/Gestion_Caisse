@@ -1,0 +1,40 @@
+# Remplacez par vos pseudos GitHub.
+# Chaque fichier a UN propriétaire : lui seul le modifie.
+/src/config/            @PERSONNE_A
+/src/database/          @PERSONNE_A
+/src/utils/             @PERSONNE_A
+/src/services/core.service.js @PERSONNE_A
+/src/app.js             @PERSONNE_A
+/server.js              @PERSONNE_A
+/src/routes/index.js    @PERSONNE_A
+/scripts/               @PERSONNE_A
+
+# Modules de la Personne A
+/src/services/envelopes.service.js   @PERSONNE_A
+/src/services/operations.service.js  @PERSONNE_A
+/src/services/loans.service.js       @PERSONNE_A
+/src/services/insufficient.service.js @PERSONNE_A
+/src/services/dashboard.service.js   @PERSONNE_A
+/src/routes/envelopes.routes.js      @PERSONNE_A
+/src/routes/operations.routes.js     @PERSONNE_A
+/src/routes/loans.routes.js          @PERSONNE_A
+/src/routes/transfers.routes.js      @PERSONNE_A
+/src/routes/insufficient.routes.js   @PERSONNE_A
+/src/routes/dashboard.routes.js      @PERSONNE_A
+/tests/a/                            @PERSONNE_A
+
+# Modules de la Personne B
+/src/services/settings.service.js    @PERSONNE_B
+/src/services/journal.service.js     @PERSONNE_B
+/src/services/attachments.service.js @PERSONNE_B
+/src/services/inventory.service.js   @PERSONNE_B
+/src/services/reports.service.js     @PERSONNE_B
+/src/services/backup.service.js      @PERSONNE_B
+/src/services/lifecycle.service.js   @PERSONNE_B
+/src/routes/settings.routes.js       @PERSONNE_B
+/src/routes/journal.routes.js        @PERSONNE_B
+/src/routes/attachments.routes.js    @PERSONNE_B
+/src/routes/inventory.routes.js      @PERSONNE_B
+/src/routes/reports.routes.js        @PERSONNE_B
+/src/routes/backup.routes.js         @PERSONNE_B
+/tests/b/                            @PERSONNE_B
