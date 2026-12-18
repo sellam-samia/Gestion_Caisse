@@ -1,5 +1,5 @@
 'use strict';
-// Le serveur démarre, les routes se chargent seules, les fonctions vides répondent 501.
+// Le serveur démarre et expose les routes de l'API.
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { setup } = require('./helpers/testDb');
@@ -22,10 +22,14 @@ test('GET /api/settings répond sans exposer le PIN', async () => {
   assert.equal('pin_hash' in j.data, false);
 });
 
-test('fonction pas encore écrite : 501 NOT_IMPLEMENTED', async () => {
+test('GET /api/envelopes retourne les enveloppes actives avec leur solde', async () => {
   const r = await fetch(`${base}/api/envelopes`);
-  assert.equal(r.status, 501);
-  assert.equal((await r.json()).code, 'NOT_IMPLEMENTED');
+  const j = await r.json();
+  assert.equal(r.status, 200);
+  assert.equal(j.ok, true);
+  assert.equal(j.data.length, 6);
+  assert.equal(j.data[0].name, 'Salaires imam');
+  assert.equal(typeof j.data[0].balanceCents, 'number');
 });
 
 test('route inconnue : 404 au même format', async () => {
