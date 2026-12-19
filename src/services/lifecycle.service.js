@@ -2,30 +2,40 @@
 // M12 · Installation et cycle de vie
 // PROPRIETAIRE : Personne B — seul(e) a modifier ce fichier.
 // Tables ECRITES : (aucune)
-// Tables LUES    : (aucune)
+// Tables LUES    : app_settings (via core.getSettings)
 // Contrat : chaque fonction renvoie { ok: true, data } ou { ok: false, code, message } (voir utils/result.js).
-// Montants en centimes (entiers), dates AAAA-MM-JJ. Erreur metier : throw new AppError(ERR.xxx, 'message') dans run()/runTx().
-const { getDb } = require('../config/database');
-const { ERR, AppError, ok, fail, notImplemented, run, runTx } = require('../utils/result');
+const fs = require('fs');
+const { ok, run } = require('../utils/result');
 const core = require('./core.service'); // getSettings, getTotalBalance, resolvePeriod
+const { purgeOrphanAttachmentFiles } = require('./attachments.service');
+const { backupOnClose } = require('./backup.service');
+const paths = require('../b-lib/paths');
 
-/** US-46, 47 — cree ATTACHMENTS_DIR et BACKUPS_DIR au premier lancement */
+/** US-46, 47 — cree les dossiers de donnees (justificatifs, sauvegardes, logo, exports) au premier lancement */
 function initAppDataDir() {
-  return notImplemented('M12.initAppDataDir');
+  return run(() => {
+    const dirs = [paths.DATA_DIR, paths.ATTACHMENTS_DIR, paths.BACKUPS_DIR, paths.LOGO_DIR, paths.EXPORTS_DIR];
+    dirs.forEach((d) => fs.mkdirSync(d, { recursive: true }));
+    return { data_dir: paths.DATA_DIR, folders: dirs };
+  });
 }
 
-/** US-02, 46 — appele par server.js APRES initDatabase() : initAppDataDir, purgeOrphanAttachmentFiles. NE PAS rouvrir la base. */
+/** US-02, 46 — appele par server.js APRES initDatabase() : dossiers, nettoyage des fichiers orphelins. NE rouvre PAS la base. */
 function onAppStart() {
-  return notImplemented('M12.onAppStart');
+  const init = initAppDataDir();
+  if (!init.ok) return init;
+  const purged = purgeOrphanAttachmentFiles();
+  return run(() => ({
+    pin_required: core.getSettings().pin_enabled === 1,
+    orphan_files_deleted: purged.ok ? purged.data.deleted : 0,
+    data_dir: paths.DATA_DIR,
+  }));
 }
 
-/** US-44 — appele par server.js a l'arret : backupOnClose(). La base est fermee ensuite par server.js. */
+/** US-44 — appele par server.js a l'arret : sauvegarde automatique. La base est fermee ensuite par server.js. */
 function onAppClose() {
-  return notImplemented('M12.onAppClose');
+  const r = backupOnClose();
+  return r.ok === false ? r : ok({ backup: r.data });
 }
 
-module.exports = {
-  initAppDataDir,
-  onAppStart,
-  onAppClose,
-};
+module.exports = { initAppDataDir, onAppStart, onAppClose };
