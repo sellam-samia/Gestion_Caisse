@@ -37,3 +37,13 @@ test('route inconnue : 404 au même format', async () => {
   assert.equal(r.status, 404);
   assert.equal((await r.json()).ok, false);
 });
+test('fonction pas encore écrite : NOT_IMPLEMENTED devient une réponse HTTP 501', () => {
+  // Ne dépend d'aucun module : reste vrai même quand toutes les fonctions sont écrites.
+  const { notImplemented } = require('../src/utils/result');
+  const { send } = require('../src/utils/http');
+  const r = notImplemented('X.test');
+  let status; let payload;
+  send({ status(c) { status = c; return this; }, json(p) { payload = p; } }, r);
+  assert.equal(status, 501);
+  assert.equal(payload.code, 'NOT_IMPLEMENTED');
+});
