@@ -1,0 +1,153 @@
+.head-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 14px;
+  padding: 18px 20px;
+}
+
+.field {
+  display: flex;
+  min-width: 0;
+  flex: 1 1 160px;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.field.grow2 {
+  flex: 2 1 260px;
+}
+
+.in {
+  display: block;
+  width: 100%;
+  min-height: 46px;
+  padding: 0 14px;
+  border: 1px solid rgba(90, 58, 34, 0.24);
+  border-radius: 13px;
+  background: rgba(255, 255, 255, 0.72);
+  color: var(--ink);
+  font: 500 15px var(--font);
+}
+
+.search {
+  position: relative;
+  display: block;
+}
+
+.search svg {
+  position: absolute;
+  top: 14px;
+  inset-inline-start: 14px;
+  color: var(--muted);
+}
+
+.search .in {
+  padding-inline-start: 44px;
+}
+
+.reset {
+  min-height: 46px;
+}
+
+.table-card {
+  overflow: hidden;
+}
+
+.table-scroll {
+  overflow-x: auto;
+}
+
+.tb {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.tb th {
+  padding: 13px 16px;
+  background: rgba(122, 81, 48, 0.09);
+  color: var(--muted);
+  font: 800 11px var(--font);
+  letter-spacing: 0.09em;
+  text-align: start;
+  text-transform: uppercase;
+}
+
+.tb td {
+  padding: 14px 16px;
+  border-top: 1px solid rgba(90, 58, 34, 0.11);
+  font: 500 14px var(--font);
+  vertical-align: middle;
+}
+
+.tb td.n {
+  direction: ltr;
+  unicode-bidi: isolate;
+  white-space: nowrap;
+}
+
+.tb td.empty {
+  padding: 36px 16px;
+  color: var(--muted);
+  text-align: center;
+}
+
+.row-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 6px;
+}
+
+.btn.sm {
+  width: 40px;
+  min-height: 40px;
+  padding: 0;
+}
+
+.btn.sm:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+.locked {
+  display: flex;
+  width: 40px;
+  justify-content: center;
+  color: var(--brown);
+}
+
+.table-foot {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 10px;
+  color: var(--muted);
+  font: 600 14px var(--font);
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  clip-path: inset(50%);
+}
+
+@media (max-width: 720px) {
+  .filters {
+    padding: 14px;
+  }
+
+  .tb {
+    min-width: 760px;
+  }
+}
