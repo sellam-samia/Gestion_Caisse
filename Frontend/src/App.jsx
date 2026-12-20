@@ -2,6 +2,8 @@ import { useState } from 'react';
 import Sidebar from './components/Sidebar.jsx';
 import Dashboard from './pages/dashboard/dashboard.jsx';
 import Journal from './pages/journal/Journal.jsx';
+import Loans from './pages/loans/Loans.jsx';
+import Audit from './pages/audit/Audit.jsx';
 
 export default function App() {
   const [page, setPage] = useState('dash');
@@ -12,7 +14,14 @@ export default function App() {
       <main className="main">
         {page === 'dash' && <Dashboard />}
         {page === 'journal' && <Journal />}
-        {!['dash', 'journal'].includes(page) && (
+        {page === 'loans' && (
+          <Loans
+            onNewLoan={() => window.alert('Le formulaire de nouvel emprunt sera disponible prochainement.')}
+            onExportPdf={() => window.alert('L’export PDF sera disponible prochainement.')}
+          />
+        )}
+        {page === 'audit' && <Audit />}
+        {!['dash', 'journal', 'loans', 'audit'].includes(page) && (
           <div className="g placeholder">
             <h1>À venir</h1>
             <p>La page « {page} » n'est pas encore codée.</p>

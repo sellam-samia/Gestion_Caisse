@@ -1,0 +1,155 @@
+.audit-layout {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 20px;
+}
+
+.audit-form {
+  display: flex;
+  min-width: 0;
+  flex: 1 1 440px;
+  flex-direction: column;
+  gap: 18px;
+  padding: 26px;
+}
+
+.audit-form > .field {
+  flex: none;
+}
+
+.audit-theory {
+  margin-top: 6px;
+  font: 800 40px/1.2 var(--font);
+}
+
+.denoms {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 10px;
+}
+
+.denom {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 12px;
+  border: 1px solid rgba(90, 58, 34, 0.12);
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.6);
+}
+
+.denom-name {
+  flex: 1;
+  font: 700 14px var(--font);
+}
+
+.denom .btn.icon {
+  width: 36px;
+  min-height: 36px;
+}
+
+.denom-count {
+  width: 46px;
+  min-height: 36px;
+  padding: 0 4px;
+  border: 1px solid rgba(90, 58, 34, 0.2);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.8);
+  color: var(--ink);
+  font: 800 14px var(--font);
+  text-align: center;
+  -moz-appearance: textfield;
+}
+
+.denom-count::-webkit-outer-spin-button,
+.denom-count::-webkit-inner-spin-button {
+  margin: 0;
+  -webkit-appearance: none;
+}
+
+.denom-sub {
+  width: 90px;
+  color: #4a3626;
+  font: 600 13px var(--font);
+  text-align: end;
+}
+
+.audit-total {
+  display: block;
+  margin-top: 7px;
+  padding: 10px 16px;
+  border: 1px solid rgba(90, 58, 34, 0.24);
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.72);
+  font: 800 34px var(--font);
+}
+
+.audit-gap {
+  padding: 18px 20px;
+  border-radius: 18px;
+}
+
+.audit-gap .lbl {
+  color: inherit;
+}
+
+.audit-gap-value {
+  margin: 4px 0;
+  font: 800 34px/1.2 var(--font);
+}
+
+.audit-gap-msg {
+  font: 700 15px var(--font);
+}
+
+.btn.tall {
+  min-height: 50px;
+}
+
+.audit-history {
+  min-width: 0;
+  flex: 1 1 460px;
+  overflow: hidden;
+}
+
+.audit-history h2 {
+  padding: 22px;
+  font: 800 20px var(--font);
+}
+
+.audit-saved {
+  color: var(--pos);
+  font: 700 14px var(--font);
+}
+
+@media (max-width: 720px) {
+  .denom {
+    gap: 6px;
+    padding: 4px 8px;
+  }
+
+  .denom .btn.icon {
+    width: 34px;
+    min-height: 34px;
+  }
+
+  .denom-count {
+    width: 40px;
+    min-height: 34px;
+  }
+
+  .denom-name {
+    font-size: 12px;
+  }
+
+  .denom-sub {
+    width: 74px;
+    font-size: 11px;
+  }
+
+  .audit-history .tb {
+    min-width: 560px;
+  }
+}
