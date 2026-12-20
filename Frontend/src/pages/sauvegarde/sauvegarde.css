@@ -6,7 +6,22 @@
   padding: 14px 20px; border-radius: 14px; margin-bottom: 20px;
 }
 
-.sauv-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
+.sauv button,
+.sauv input {
+  font-family: inherit;
+}
+
+.sauv h1 { font-weight: 800; letter-spacing: -0.02em; }
+.sauv-card h2 { font-weight: 800; }
+.sauv-label { font-weight: 800; }
+.sauv-banner { font-weight: 700; }
+
+.sauv-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 20px;
+  align-items: stretch;
+}
 @media (max-width: 1100px) { .sauv-grid { grid-template-columns: 1fr; } }
 
 .sauv-card {
@@ -36,6 +51,11 @@
 }
 .sauv-btn-brown { background: linear-gradient(#8a5a35, #5e3a20); }
 .sauv-btn-red { background: linear-gradient(#b8382c, #8f2419); }
+.sauv-check input {
+  accent-color: #7a4a28;
+  width: 20px;
+  height: 20px;
+}
 
 .sauv-hint { margin-top: 12px; color: #7a4a28 !important; font-weight: 600; }
 .sauv-ok { color: #25592e !important; font-weight: 600; margin: 0 0 14px !important; }
