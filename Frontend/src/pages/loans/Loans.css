@@ -1,0 +1,130 @@
+.loans-layout {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 20px;
+}
+
+.loans-main {
+  display: flex;
+  min-width: 0;
+  flex: 2 1 560px;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.loans-card {
+  overflow: hidden;
+}
+
+.loans-card h2 {
+  padding: 20px 22px;
+  font: 800 20px var(--font);
+}
+
+.loans-card h2 small {
+  color: var(--muted);
+  font-size: inherit;
+  font-weight: 600;
+}
+
+.loan-who {
+  font-weight: 800;
+}
+
+.loan-date {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.loans-card tr.is-selected td {
+  background: rgba(201, 163, 92, 0.14);
+}
+
+.btn.sm-h {
+  min-height: 40px;
+}
+
+.loans-panel {
+  display: flex;
+  min-width: 0;
+  flex: 1 1 320px;
+  flex-direction: column;
+  gap: 16px;
+  padding: 24px;
+}
+
+.loans-panel h2 {
+  font: 800 20px var(--font);
+}
+
+.loan-summary {
+  padding: 14px 16px;
+  border-radius: 14px;
+  background: rgba(201, 163, 92, 0.2);
+}
+
+.loan-summary strong {
+  display: block;
+  font: 800 16px var(--font);
+}
+
+.loan-summary span {
+  color: #4a3626;
+  font: 500 14px var(--font);
+}
+
+.radio {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  cursor: pointer;
+  font: 600 15px var(--font);
+}
+
+.radio input {
+  width: 20px;
+  height: 20px;
+  accent-color: var(--brown);
+}
+
+.in.is-invalid {
+  border-color: var(--neg);
+  background: #fff1ee;
+}
+
+.field-error {
+  margin-top: 6px;
+  color: var(--neg);
+  font: 600 13px var(--font);
+}
+
+.loan-preview {
+  color: #4a3626;
+  font: 500 14px/1.7 var(--font);
+  white-space: normal;
+}
+
+.loan-preview .amount {
+  white-space: nowrap;
+}
+
+.btn.full {
+  width: 100%;
+}
+
+.btn[disabled] {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+.panel-empty {
+  color: var(--muted);
+  font: 500 15px var(--font);
+}
+
+@media (max-width: 720px) {
+  .loans-card .tb {
+    min-width: 760px;
+  }
+}
