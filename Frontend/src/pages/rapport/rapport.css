@@ -45,18 +45,38 @@
   background: #fff; font-size: 14px; color: #2a1a0e;
 }
 
-.rap-push { margin-top: auto; }
-.rap-row { display: flex; gap: 10px; }
-
-.rap-btn-brown, .rap-btn-light {
-  height: 46px; border-radius: 12px; font-weight: 700; cursor: pointer; font-size: 14px;
+.rap-btn-brown,
+.rap-btn-light {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 44px;
+  flex: none;
+  border-radius: 12px;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
 }
+
 .rap-btn-brown {
-  flex: 1; width: 100%; border: none; color: #fff;
+  width: 100%;
+  border: none;
+  color: #fff;
   background: linear-gradient(#8a5a35, #5e3a20);
 }
+
 .rap-btn-light {
-  flex: 1; border: 1px solid #ddd3c6; background: #fff; color: #2a1a0e;
+  border: 1px solid #ddd3c6;
+  background: #fff;
+  color: #2a1a0e;
+}
+
+/* Deux boutons côte à côte (Excel/CSV et Imprimer/Enregistrer) */
+.rap-row .rap-btn-brown,
+.rap-row .rap-btn-light {
+  flex: 1;
+  width: auto;
 }
 
 .rap-checks { display: flex; flex-direction: column; gap: 12px; margin-bottom: 18px; }

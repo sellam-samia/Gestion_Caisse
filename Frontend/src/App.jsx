@@ -15,8 +15,8 @@ export default function App() {
         {page === 'dash' && <Dashboard />}
         {page === 'backup' && <Sauvegarde />}
         {page === 'journal' && <Journal />}
-        {page === 'rapport' && <Rapport />}
-        {!['dash', 'journal', 'backup', 'rapport'].includes(page) && (
+        {page === 'reports' && <Rapport />}
+        {!['dash', 'journal', 'backup', 'reports'].includes(page) && (
           <div className="g placeholder">
             <h1>À venir</h1>
             <p>La page « {page} » n'est pas encore codée.</p>

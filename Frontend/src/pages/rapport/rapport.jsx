@@ -1,6 +1,28 @@
 import { useState } from "react";
 import "./rapport.css";
 
+function IconFichier() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+         strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z" />
+      <path d="M14 3v5h5" />
+      <path d="M9 13h6M9 17h6" />
+    </svg>
+  );
+}
+
+function IconImprimante() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+         strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M6 9V3h12v6" />
+      <rect x="4" y="9" width="16" height="9" rx="2" />
+      <path d="M7 14h10v7H7z" />
+    </svg>
+  );
+}
+
 const PERIODES = ["Décembre 2026", "Novembre 2026", "Octobre 2026", "Année 2026"];
 const ENVELOPPES = ["Salaires imam", "Charges", "Travaux", "Activités jeunesse", "Aide sociale", "Entretien"];
 const EMPRUNTS_OPTIONS = ["Emprunts actifs et historique", "Emprunts actifs seulement", "Historique seulement"];
@@ -45,7 +67,7 @@ export default function Rapport() {
             <select value={periode} onChange={(e) => setPeriode(e.target.value)}>
               {PERIODES.map((p) => <option key={p}>{p}</option>)}
             </select>
-            <button className="rap-btn-brown">📄 Générer le PDF</button>
+           <button className="rap-btn-brown"><IconFichier /> Générer le PDF</button>
           </section>
 
           {/* Relevé par enveloppe */}
@@ -56,7 +78,7 @@ export default function Rapport() {
             <select value={enveloppe} onChange={(e) => setEnveloppe(e.target.value)}>
               {ENVELOPPES.map((e) => <option key={e}>{e}</option>)}
             </select>
-            <button className="rap-btn-brown">📄 Générer le PDF</button>
+            <button className="rap-btn-brown"><IconFichier /> Générer le PDF</button>
           </section>
 
           {/* État des emprunts */}
@@ -67,7 +89,7 @@ export default function Rapport() {
             <select value={inclure} onChange={(e) => setInclure(e.target.value)}>
               {EMPRUNTS_OPTIONS.map((o) => <option key={o}>{o}</option>)}
             </select>
-            <button className="rap-btn-brown rap-push">📄 Générer le PDF</button>
+            <button className="rap-btn-brown rap-push"><IconFichier /> Générer le PDF</button>
           </section>
 
           {/* Export Excel / CSV */}
@@ -115,7 +137,7 @@ export default function Rapport() {
           </div>
 
           <div className="rap-row">
-            <button className="rap-btn-light" onClick={() => window.print()}>🖨 Imprimer</button>
+            <button className="rap-btn-light" onClick={() => window.print()}><IconImprimante /> Imprimer</button>
             <button className="rap-btn-brown">Enregistrer</button>
           </div>
         </aside>
