@@ -2,9 +2,15 @@ import { useState } from 'react';
 import Sidebar from './components/Sidebar.jsx';
 import Dashboard from './pages/dashboard/dashboard.jsx';
 import Journal from './pages/journal/Journal.jsx';
+import Pin from './pages/pin/pin.jsx';
 
 export default function App() {
+  const [unlocked, setUnlocked] = useState(false);
   const [page, setPage] = useState('dash');
+
+  if (!unlocked) {
+    return <Pin onUnlock={() => setUnlocked(true)} />;
+  }
 
   return (
     <div className="app">
