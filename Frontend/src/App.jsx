@@ -5,6 +5,8 @@ import Journal from './pages/journal/Journal.jsx';
 import Loans from './pages/loans/Loans.jsx';
 import Audit from './pages/audit/Audit.jsx';
 import Pin from './pages/pin/pin.jsx';
+import Sauvegarde from './pages/sauvegarde/sauvegarde.jsx';
+import Rapport from './pages/rapport/rapport.jsx';
 
 export default function App() {
   const [unlocked, setUnlocked] = useState(false);
@@ -20,6 +22,8 @@ export default function App() {
       <main className="main">
         {page === 'dash' && <Dashboard />}
         {page === 'journal' && <Journal />}
+        {page === 'backup' && <Sauvegarde />}
+        {page === 'reports' && <Rapport />}
         {page === 'loans' && (
           <Loans
             onNewLoan={() => window.alert('Le formulaire de nouvel emprunt sera disponible prochainement.')}
@@ -27,7 +31,7 @@ export default function App() {
           />
         )}
         {page === 'audit' && <Audit />}
-        {!['dash', 'journal', 'loans', 'audit'].includes(page) && (
+        {!['dash', 'journal', 'backup', 'reports', 'loans', 'audit'].includes(page) && (
           <div className="g placeholder">
             <h1>À venir</h1>
             <p>La page « {page} » n'est pas encore codée.</p>
