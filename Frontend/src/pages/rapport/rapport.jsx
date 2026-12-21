@@ -40,78 +40,80 @@ export default function Rapport() {
   const [periode, setPeriode] = useState(PERIODES[0]);
   const [enveloppe, setEnveloppe] = useState("Travaux");
   const [inclure, setInclure] = useState(EMPRUNTS_OPTIONS[0]);
-  const [exportChoix, setExportChoix] = useState({
+  const [choix, setChoix] = useState({
     operations: true,
     enveloppes: true,
     emprunts: false,
     verifications: false,
   });
 
-  const toggle = (cle) =>
-    setExportChoix({ ...exportChoix, [cle]: !exportChoix[cle] });
+  const toggle = (cle) => setChoix((c) => ({ ...c, [cle]: !c[cle] }));
 
   return (
-    <div className="rap">
-      <h1>Rapports et exports</h1>
-      <p className="rap-sub">
-        Les informations de votre structure (nom, adresse, logo) figurent automatiquement sur chaque PDF.
-      </p>
+    <>
+      <header className="page-head">
+        <div>
+          <h1>Rapports et exports</h1>
+          <p>Les informations de votre structure (nom, adresse, logo) figurent automatiquement sur chaque PDF.</p>
+        </div>
+      </header>
 
       <div className="rap-layout">
         <div className="rap-cards">
-          {/* Relevé global */}
-          <section className="rap-card">
+          <section className="g rap-card">
             <h2>Relevé global</h2>
             <p>Solde global, totaux des entrées et des sorties sur la période choisie.</p>
-            <label className="rap-label">PÉRIODE</label>
-            <select value={periode} onChange={(e) => setPeriode(e.target.value)}>
-              {PERIODES.map((p) => <option key={p}>{p}</option>)}
-            </select>
-           <button className="rap-btn-brown"><IconFichier /> Générer le PDF</button>
+            <label className="rap-field">
+              <span className="lbl">Période</span>
+              <select className="rap-in" value={periode} onChange={(e) => setPeriode(e.target.value)}>
+                {PERIODES.map((p) => <option key={p}>{p}</option>)}
+              </select>
+            </label>
+            <button className="btn primary rap-full rap-push" type="button"><IconFichier />Générer le PDF</button>
           </section>
 
-          {/* Relevé par enveloppe */}
-          <section className="rap-card">
+          <section className="g rap-card">
             <h2>Relevé par enveloppe</h2>
             <p>Solde initial, entrées, sorties, solde actuel et historique des opérations.</p>
-            <label className="rap-label">ENVELOPPE</label>
-            <select value={enveloppe} onChange={(e) => setEnveloppe(e.target.value)}>
-              {ENVELOPPES.map((e) => <option key={e}>{e}</option>)}
-            </select>
-            <button className="rap-btn-brown"><IconFichier /> Générer le PDF</button>
+            <label className="rap-field">
+              <span className="lbl">Enveloppe</span>
+              <select className="rap-in" value={enveloppe} onChange={(e) => setEnveloppe(e.target.value)}>
+                {ENVELOPPES.map((x) => <option key={x}>{x}</option>)}
+              </select>
+            </label>
+            <button className="btn primary rap-full rap-push" type="button"><IconFichier />Générer le PDF</button>
           </section>
 
-          {/* État des emprunts */}
-          <section className="rap-card">
+          <section className="g rap-card">
             <h2>État des emprunts</h2>
             <p>Emprunts actifs, montants initiaux, remboursements et montants restants.</p>
-            <label className="rap-label">INCLURE</label>
-            <select value={inclure} onChange={(e) => setInclure(e.target.value)}>
-              {EMPRUNTS_OPTIONS.map((o) => <option key={o}>{o}</option>)}
-            </select>
-            <button className="rap-btn-brown rap-push"><IconFichier /> Générer le PDF</button>
+            <label className="rap-field">
+              <span className="lbl">Inclure</span>
+              <select className="rap-in" value={inclure} onChange={(e) => setInclure(e.target.value)}>
+                {EMPRUNTS_OPTIONS.map((o) => <option key={o}>{o}</option>)}
+              </select>
+            </label>
+            <button className="btn primary rap-full rap-push" type="button"><IconFichier />Générer le PDF</button>
           </section>
 
-          {/* Export Excel / CSV */}
-          <section className="rap-card">
+          <section className="g rap-card">
             <h2>Export Excel / CSV</h2>
             <p>Choisissez les données à exporter.</p>
             <div className="rap-checks">
-              <label><input type="checkbox" checked={exportChoix.operations} onChange={() => toggle("operations")} /> Opérations</label>
-              <label><input type="checkbox" checked={exportChoix.enveloppes} onChange={() => toggle("enveloppes")} /> Enveloppes et soldes</label>
-              <label><input type="checkbox" checked={exportChoix.emprunts} onChange={() => toggle("emprunts")} /> Emprunts</label>
-              <label><input type="checkbox" checked={exportChoix.verifications} onChange={() => toggle("verifications")} /> Vérifications du coffre</label>
+              <label><input type="checkbox" checked={choix.operations} onChange={() => toggle("operations")} />Opérations</label>
+              <label><input type="checkbox" checked={choix.enveloppes} onChange={() => toggle("enveloppes")} />Enveloppes et soldes</label>
+              <label><input type="checkbox" checked={choix.emprunts} onChange={() => toggle("emprunts")} />Emprunts</label>
+              <label><input type="checkbox" checked={choix.verifications} onChange={() => toggle("verifications")} />Vérifications du coffre</label>
             </div>
             <div className="rap-row rap-push">
-              <button className="rap-btn-brown">Excel (.xlsx)</button>
-              <button className="rap-btn-light">CSV</button>
+              <button className="btn primary" type="button">Excel (.xlsx)</button>
+              <button className="btn" type="button">CSV</button>
             </div>
           </section>
         </div>
 
-        {/* Aperçu */}
-        <aside className="rap-preview-card">
-          <div className="rap-label">APERÇU DU RELEVÉ GLOBAL</div>
+        <aside className="g rap-preview">
+          <span className="lbl">Aperçu du relevé global</span>
           <div className="rap-paper">
             <div className="rap-paper-head">
               <div className="rap-paper-logo">Logo</div>
@@ -120,27 +122,24 @@ export default function Rapport() {
                 <div className="rap-paper-addr">12 rue de la Paix · Resp. : M. Benali</div>
               </div>
             </div>
-
             <div className="rap-paper-title">Relevé global · {periode}</div>
-            <div className="rap-paper-line total"><span>Solde global</span><span>3 482,00 €</span></div>
-            <div className="rap-paper-line sous-total"><span>Total des entrées</span><span className="vert">4 250,00 €</span></div>
-            <div className="rap-paper-line sous-total"><span>Total des sorties</span><span className="rouge">2 780,00 €</span></div>
+            <div className="rap-line rap-total"><span>Solde global</span><span className="amount">3 482,00 €</span></div>
+            <div className="rap-line"><span>Total des entrées</span><span className="amount pos">4 250,00 €</span></div>
+            <div className="rap-line"><span>Total des sorties</span><span className="amount neg">2 780,00 €</span></div>
             <div className="rap-sep" />
-
             {APERCU_LIGNES.map((l) => (
-              <div className="rap-paper-line" key={l.nom}>
+              <div className="rap-line" key={l.nom}>
                 <span>{l.nom}</span>
-                <span>{l.montant}</span>
+                <span className="amount">{l.montant}</span>
               </div>
             ))}
           </div>
-
           <div className="rap-row">
-            <button className="rap-btn-light" onClick={() => window.print()}><IconImprimante /> Imprimer</button>
-            <button className="rap-btn-brown">Enregistrer</button>
+            <button className="btn" type="button" onClick={() => window.print()}><IconImprimante />Imprimer</button>
+            <button className="btn primary" type="button">Enregistrer</button>
           </div>
         </aside>
       </div>
-    </div>
+    </>
   );
 }

@@ -1,152 +1,72 @@
-.rap button,
-.rap select,
-.rap input {
-  font-family: inherit;
-}
-
-.rap h1 { margin: 0; font-size: 34px; font-weight: 800; letter-spacing: -0.02em; color: #2a1a0e; }
-.rap-sub { color: #6b5848; margin: 6px 0 22px; }
-
 .rap-layout {
   display: grid;
   grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
   gap: 20px;
   align-items: start;
 }
-@media (max-width: 1200px) { .rap-layout { grid-template-columns: 1fr; } }
-
 .rap-cards {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 20px;
-  align-items: stretch;
 }
-@media (max-width: 800px) { .rap-cards { grid-template-columns: 1fr; } }
-
-.rap-card,
-.rap-preview-card {
-  background: #fffdf8;
-  border-radius: 20px;
-  padding: 24px;
-  box-shadow: 0 6px 20px rgba(60, 40, 20, 0.08);
+.rap-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 22px;
 }
-.rap-card { display: flex; flex-direction: column; }
-.rap-card h2 { margin: 0 0 8px; font-size: 20px; font-weight: 800; color: #2a1a0e; }
-.rap-card p { color: #6b5848; font-size: 14px; margin: 0 0 16px; }
+.rap-card h2 { font-size: 18px; font-weight: 800; }
+.rap-card p { color: var(--muted); font-size: 13px; line-height: 1.45; }
 
-.rap-card { display: flex; flex-direction: column; }
-.rap-card .rap-push { margin-top: auto; }
-
-.rap-label {
-  display: block; font-size: 11px; font-weight: 800;
-  letter-spacing: .05em; color: #6b5848; margin-bottom: 6px;
-}
-
-.rap select {
-  width: 100%; padding: 12px; margin-bottom: 14px;
-  border: 1px solid #ddd3c6; border-radius: 12px;
-  background: #fff; font-size: 14px; color: #2a1a0e;
-}
-
-.rap-btn-brown,
-.rap-btn-light {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  height: 44px;
-  flex: none;
-  border-radius: 12px;
-  font-size: 14px;
-  font-weight: 700;
-  cursor: pointer;
-}
-
-.rap-btn-brown {
+.rap-field { display: flex; flex-direction: column; gap: 7px; }
+.rap-in {
   width: 100%;
-  border: none;
-  color: #fff;
-  background: linear-gradient(#8a5a35, #5e3a20);
-}
-
-.rap-btn-light {
-  border: 1px solid #ddd3c6;
-  background: #fff;
-  color: #2a1a0e;
-}
-
-/* Deux boutons côte à côte (Excel/CSV et Imprimer/Enregistrer) */
-/* ===== Boutons ===== */
-.rap-btn-brown,
-.rap-btn-light {
-  box-sizing: border-box;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  height: 44px;
+  min-height: 46px;
   padding: 0 14px;
-  border-radius: 12px;
-  font-family: inherit;
-  font-size: 14px;
-  font-weight: 700;
-  line-height: 1;
-  white-space: nowrap;
-  cursor: pointer;
+  border: 1px solid rgba(90, 58, 34, 0.24);
+  border-radius: 13px;
+  background: rgba(255, 255, 255, 0.72);
+  color: var(--ink);
+  font: 500 15px var(--font);
 }
 
-.rap-btn-brown {
-  width: 100%;
-  border: none;
-  color: #fff;
-  background: linear-gradient(#8a5a35, #5e3a20);
-}
+.rap-push { margin-top: auto; }
+.rap-full { width: 100%; }
+.rap-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.rap-card .btn,
+.rap-preview .btn { min-height: 44px; }
 
-.rap-btn-light {
-  width: 100%;
-  border: 1px solid #ddd3c6;
-  background: #fff;
-  color: #2a1a0e;
+.rap-checks { display: flex; flex-direction: column; gap: 12px; }
+.rap-checks label {
+  display: flex; align-items: center; gap: 10px;
+  font-size: 14px; font-weight: 600;
 }
-
-/* Deux boutons côte à côte, même taille */
-.rap-row {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 10px;
-}
-
-.rap-row .rap-btn-brown,
-.rap-row .rap-btn-light {
-  min-width: 0;
-}
-
-/* Pousse un élément en bas de sa carte */
-.rap-card .rap-push {
-  margin-top: auto;
-}
-
-.rap-checks { display: flex; flex-direction: column; gap: 12px; margin-bottom: 18px; }
-.rap-checks label { display: flex; align-items: center; gap: 10px; font-weight: 500; color: #2a1a0e; }
-.rap-checks input { accent-color: #7a4a28; width: 20px; height: 20px; }
+.rap-checks input { width: 18px; height: 18px; accent-color: var(--brown); }
 
 /* Aperçu */
+.rap-preview { display: flex; flex-direction: column; gap: 12px; padding: 22px; }
 .rap-paper {
-  background: #fff; border: 1px solid #e7dfd2; border-radius: 14px;
-  padding: 18px; margin: 10px 0 16px; box-shadow: 0 4px 12px rgba(60, 40, 20, 0.06);
-  font-size: 13px; color: #2a1a0e;
+  padding: 18px;
+  border: 1px solid rgba(90, 58, 34, 0.14);
+  border-radius: 14px;
+  background: #fff;
+  font-size: 13px;
 }
-.rap-paper-head { display: flex; gap: 12px; align-items: center; padding-bottom: 12px; border-bottom: 1px solid #e7dfd2; margin-bottom: 14px; }
+.rap-paper-head {
+  display: flex; align-items: center; gap: 12px;
+  padding-bottom: 12px; margin-bottom: 14px;
+  border-bottom: 1px solid rgba(90, 58, 34, 0.14);
+}
 .rap-paper-logo {
-  width: 44px; height: 44px; display: grid; place-items: center;
-  background: #f0e2bd; color: #7a4a28; border-radius: 10px; font-weight: 700; font-size: 11px;
+  display: grid; place-items: center; width: 44px; height: 44px;
+  border-radius: 10px; background: #f0e2bd; color: var(--brown);
+  font-size: 11px; font-weight: 700;
 }
-.rap-paper-addr { color: #6b5848; font-size: 12px; margin-top: 2px; }
-.rap-paper-title { font-weight: 800; font-size: 15px; margin-bottom: 10px; }
-.rap-paper-line { display: flex; justify-content: space-between; padding: 4px 0; }
-.rap-paper-line { font-weight: 500; }          /* lignes du bas */
-.rap-paper-line.total { font-weight: 700; }     /* Solde global */
-.rap-paper-line.sous-total { font-weight: 600; } /* entrées et sorties */
-.vert { color: #25592e; }
-.rouge { color: #a3281c; }
-.rap-sep { border-top: 1px solid #e7dfd2; margin: 10px 0; }
+.rap-paper-addr { margin-top: 2px; color: var(--muted); font-size: 12px; }
+.rap-paper-title { margin-bottom: 10px; font-size: 15px; font-weight: 800; }
+.rap-line { display: flex; justify-content: space-between; padding: 5px 0; font-weight: 500; }
+.rap-total { font-weight: 800; }
+.rap-sep { margin: 10px 0; border-top: 1px solid rgba(201, 163, 92, 0.45); }
+
+@media (max-width: 1200px) { .rap-layout { grid-template-columns: 1fr; } }
+@media (max-width: 800px) { .rap-cards { grid-template-columns: 1fr; } }
