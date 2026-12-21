@@ -4,6 +4,8 @@ import Dashboard from './pages/dashboard/dashboard.jsx';
 import Journal from './pages/journal/Journal.jsx';
 import Sauvegarde from './pages/sauvegarde/sauvegarde.jsx';
 import Rapport from './pages/rapport/rapport.jsx';
+import Loans from './pages/loans/Loans.jsx';
+import Audit from './pages/audit/Audit.jsx';
 
 export default function App() {
   const [page, setPage] = useState('dash');
@@ -16,7 +18,15 @@ export default function App() {
         {page === 'backup' && <Sauvegarde />}
         {page === 'journal' && <Journal />}
         {page === 'reports' && <Rapport />}
-        {!['dash', 'journal', 'backup', 'reports'].includes(page) && (
+    
+        {page === 'loans' && (
+          <Loans
+            onNewLoan={() => window.alert('Le formulaire de nouvel emprunt sera disponible prochainement.')}
+            onExportPdf={() => window.alert('L’export PDF sera disponible prochainement.')}
+          />
+        )}
+        {page === 'audit' && <Audit />}
+        {!['dash', 'journal', 'loans', 'backup', 'reports', 'audit'].includes(page) && (
           <div className="g placeholder">
             <h1>À venir</h1>
             <p>La page « {page} » n'est pas encore codée.</p>
