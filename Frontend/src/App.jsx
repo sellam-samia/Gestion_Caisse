@@ -2,6 +2,8 @@ import { useState } from 'react';
 import Sidebar from './components/Sidebar.jsx';
 import Dashboard from './pages/dashboard/dashboard.jsx';
 import Journal from './pages/journal/Journal.jsx';
+import Sauvegarde from './pages/sauvegarde/sauvegarde.jsx';
+import Rapport from './pages/rapport/rapport.jsx';
 import Loans from './pages/loans/Loans.jsx';
 import Audit from './pages/audit/Audit.jsx';
 
@@ -13,7 +15,10 @@ export default function App() {
       <Sidebar active={page} onNavigate={setPage} />
       <main className="main">
         {page === 'dash' && <Dashboard />}
+        {page === 'backup' && <Sauvegarde />}
         {page === 'journal' && <Journal />}
+        {page === 'reports' && <Rapport />}
+    
         {page === 'loans' && (
           <Loans
             onNewLoan={() => window.alert('Le formulaire de nouvel emprunt sera disponible prochainement.')}
@@ -21,7 +26,7 @@ export default function App() {
           />
         )}
         {page === 'audit' && <Audit />}
-        {!['dash', 'journal', 'loans', 'audit'].includes(page) && (
+        {!['dash', 'journal', 'loans', 'backup', 'reports', 'audit'].includes(page) && (
           <div className="g placeholder">
             <h1>À venir</h1>
             <p>La page « {page} » n'est pas encore codée.</p>
