@@ -6,7 +6,7 @@ import './Journal.css';
 const INITIAL_FILTERS = { q: '', period: '2026-12', envelope: '', type: '' };
 const LOCKED_TYPES = ['permutation', 'remboursement'];
 
-export default function Journal() {
+export default function Journal({ onOperation }) {
   const [rows, setRows] = useState(journalEntries);
   const [filters, setFilters] = useState(INITIAL_FILTERS);
   const setFilter = (key) => (event) => {
@@ -46,7 +46,7 @@ export default function Journal() {
         </div>
         <div className="head-actions">
           <button className="btn" type="button" onClick={() => window.alert('L’export sera disponible prochainement.')}>Exporter</button>
-          <button className="btn primary" type="button" onClick={() => window.alert('Le formulaire de nouvelle opération sera disponible prochainement.')}>
+          <button className="btn primary" type="button" onClick={() => onOperation?.('entree')}>
             <Icon name="plus" size={18} stroke={2.4} />Nouvelle opération
           </button>
         </div>
