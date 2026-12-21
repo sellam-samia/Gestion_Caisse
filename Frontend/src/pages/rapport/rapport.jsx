@@ -122,10 +122,9 @@ export default function Rapport() {
             </div>
 
             <div className="rap-paper-title">Relevé global · {periode}</div>
-            <div className="rap-paper-line bold"><span>Solde global</span><span>3 482,00 €</span></div>
-            <div className="rap-paper-line bold"><span>Total des entrées</span><span className="vert">4 250,00 €</span></div>
-            <div className="rap-paper-line bold"><span>Total des sorties</span><span className="rouge">2 780,00 €</span></div>
-
+            <div className="rap-paper-line total"><span>Solde global</span><span>3 482,00 €</span></div>
+            <div className="rap-paper-line sous-total"><span>Total des entrées</span><span className="vert">4 250,00 €</span></div>
+            <div className="rap-paper-line sous-total"><span>Total des sorties</span><span className="rouge">2 780,00 €</span></div>
             <div className="rap-sep" />
 
             {APERCU_LIGNES.map((l) => (

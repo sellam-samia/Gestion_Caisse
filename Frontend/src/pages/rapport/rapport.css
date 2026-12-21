@@ -34,6 +34,9 @@
 .rap-card h2 { margin: 0 0 8px; font-size: 20px; font-weight: 800; color: #2a1a0e; }
 .rap-card p { color: #6b5848; font-size: 14px; margin: 0 0 16px; }
 
+.rap-card { display: flex; flex-direction: column; }
+.rap-card .rap-push { margin-top: auto; }
+
 .rap-label {
   display: block; font-size: 11px; font-weight: 800;
   letter-spacing: .05em; color: #6b5848; margin-bottom: 6px;
@@ -73,14 +76,58 @@
 }
 
 /* Deux boutons côte à côte (Excel/CSV et Imprimer/Enregistrer) */
+/* ===== Boutons ===== */
+.rap-btn-brown,
+.rap-btn-light {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 44px;
+  padding: 0 14px;
+  border-radius: 12px;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.rap-btn-brown {
+  width: 100%;
+  border: none;
+  color: #fff;
+  background: linear-gradient(#8a5a35, #5e3a20);
+}
+
+.rap-btn-light {
+  width: 100%;
+  border: 1px solid #ddd3c6;
+  background: #fff;
+  color: #2a1a0e;
+}
+
+/* Deux boutons côte à côte, même taille */
+.rap-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
 .rap-row .rap-btn-brown,
 .rap-row .rap-btn-light {
-  flex: 1;
-  width: auto;
+  min-width: 0;
+}
+
+/* Pousse un élément en bas de sa carte */
+.rap-card .rap-push {
+  margin-top: auto;
 }
 
 .rap-checks { display: flex; flex-direction: column; gap: 12px; margin-bottom: 18px; }
-.rap-checks label { display: flex; align-items: center; gap: 10px; font-weight: 700; color: #2a1a0e; }
+.rap-checks label { display: flex; align-items: center; gap: 10px; font-weight: 500; color: #2a1a0e; }
 .rap-checks input { accent-color: #7a4a28; width: 20px; height: 20px; }
 
 /* Aperçu */
@@ -97,7 +144,9 @@
 .rap-paper-addr { color: #6b5848; font-size: 12px; margin-top: 2px; }
 .rap-paper-title { font-weight: 800; font-size: 15px; margin-bottom: 10px; }
 .rap-paper-line { display: flex; justify-content: space-between; padding: 4px 0; }
-.rap-paper-line.bold { font-weight: 800; }
+.rap-paper-line { font-weight: 500; }          /* lignes du bas */
+.rap-paper-line.total { font-weight: 700; }     /* Solde global */
+.rap-paper-line.sous-total { font-weight: 600; } /* entrées et sorties */
 .vert { color: #25592e; }
 .rouge { color: #a3281c; }
 .rap-sep { border-top: 1px solid #e7dfd2; margin: 10px 0; }
