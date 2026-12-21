@@ -6,6 +6,8 @@ import Sauvegarde from './pages/sauvegarde/sauvegarde.jsx';
 import Rapport from './pages/rapport/rapport.jsx';
 import Loans from './pages/loans/Loans.jsx';
 import Audit from './pages/audit/Audit.jsx';
+import Guide from './pages/guide/guide.jsx';
+
 
 export default function App() {
   const [page, setPage] = useState('dash');
@@ -26,7 +28,10 @@ export default function App() {
           />
         )}
         {page === 'audit' && <Audit />}
-        {!['dash', 'journal', 'loans', 'backup', 'reports', 'audit'].includes(page) && (
+        {page === 'guide' && <Guide onNavigate={setPage} />}
+
+
+        {!['dash', 'journal', 'loans', 'backup', 'reports', 'audit','guide'].includes(page) && (
           <div className="g placeholder">
             <h1>À venir</h1>
             <p>La page « {page} » n'est pas encore codée.</p>
