@@ -2,6 +2,7 @@ import Icon from '../../components/Icon.jsx';
 import EnvelopeCard from '../../components/EnvelopeCard.jsx';
 import { totals, envelopes } from '../../data.js';
 
+
 export default function Dashboard({ onEntry, onExit, onSwap, onNewEnvelope, onOpenEnvelope, onArchived }) {
   return (
     <>
