@@ -1,10 +1,13 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { api } from "../../utils/api.js";
 import "./parametres.css";
 
 const INITIAL = {
-  nom: "Mosquée Al-Nour",
-  adresse: "12 rue de la Paix",
-  responsable: "M. Benali",
+  nom: "",
+  adresse: "",
+  responsable: "",
+  logoPath: null,
+  logoSourcePath: "",
   langue: "fr",
   symbole: "€",
   format: "1 234,56",
@@ -13,18 +16,13 @@ const INITIAL = {
   periode: "mensuelle",
   du: "2026-12-01",
   au: "2026-12-31",
-  alertes: true,
-  negatifs: true,
+  alertes: false,
+  negatifs: false,
   comportement: "avertissement",
-  enveloppes: [
-    { nom: "Salaires imam", couleur: "#7a4a28" },
-    { nom: "Charges (eau, électricité)", couleur: "#2f5f8a" },
-    { nom: "Travaux", couleur: "#b5532f" },
-    { nom: "Activités jeunesse", couleur: "#7a4a7a" },
-    { nom: "Aide sociale", couleur: "#b03a6b" },
-    { nom: "Entretien", couleur: "#2a7a72" },
-  ],
-  pinActif: true,
+  enveloppes: [],
+  autoBackup: true,
+  autoBackupDir: "",
+  pinActif: false,
   pin: "",
   pinConfirm: "",
 };
@@ -53,10 +51,52 @@ function Grip() {
   );
 }
 
-export default function Parametres({ onLock }) {
+export default function Parametres({ onLock, onDataChange }) {
   const [s, setS] = useState(INITIAL);
+  const [original, setOriginal] = useState(INITIAL);
   const [nouveauMotif, setNouveauMotif] = useState("");
   const [message, setMessage] = useState("");
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    Promise.all([api("/api/settings"), api("/api/envelopes")]).then(([settings, envelopes]) => {
+      if (!active) return;
+      const saved = {
+        ...INITIAL,
+        nom: settings.structure_name ?? "",
+        adresse: settings.address ?? "",
+        responsable: settings.manager_name ?? "",
+        logoPath: settings.logo_path ?? null,
+        symbole: settings.currency_symbol ?? "€",
+        format: ({ SPACE_COMMA: "1 234,56", DOT_COMMA: "1.234,56", COMMA_DOT: "1,234.56" })[settings.number_format] ?? "1 234,56",
+        centimes: settings.show_cents === 1,
+        periode: ({ MONTHLY: "mensuelle", YEARLY: "annuelle", CUSTOM: "libre" })[settings.period_mode] ?? "mensuelle",
+        du: settings.period_start ?? INITIAL.du,
+        au: settings.period_end ?? INITIAL.au,
+        alertes: settings.alerts_enabled === 1,
+        negatifs: settings.allow_negative === 1,
+        comportement: settings.negative_mode === "CONFIRM" ? "confirmation" : "avertissement",
+        enveloppes: envelopes.map((envelope) => ({
+          id: envelope.id,
+          nom: envelope.name,
+          couleur: envelope.color?.startsWith("#") ? envelope.color : "#7a5130",
+        })),
+        autoBackup: settings.auto_backup_enabled === 1,
+        autoBackupDir: settings.auto_backup_dir ?? "",
+        pinActif: settings.pin_enabled === 1,
+      };
+      setS(saved);
+      setOriginal(saved);
+      setMessage("");
+    }).catch((loadError) => {
+      if (active) setMessage(loadError.message);
+    }).finally(() => {
+      if (active) setLoading(false);
+    });
+    return () => { active = false; };
+  }, []);
 
   const set = (cle, valeur) => setS((cur) => ({ ...cur, [cle]: valeur }));
   const onText = (cle) => (e) => set(cle, e.target.value);
@@ -78,21 +118,104 @@ export default function Parametres({ onLock }) {
     set("enveloppes", copie);
   };
 
-  const pinOk = !s.pinActif || (s.pin.length === 4 && s.pin === s.pinConfirm) || s.pin === "";
+  const pinOk = !s.pinActif || (s.pin.length >= 4 && s.pin.length <= 8 && s.pin === s.pinConfirm) || (original.pinActif && s.pin === "");
 
-  const enregistrer = () => {
+  const enregistrer = async () => {
     if (!pinOk) {
-      setMessage("Les deux codes PIN doivent être identiques (4 chiffres).");
+      setMessage("Les deux codes PIN doivent être identiques (4 à 8 chiffres).");
       return;
     }
-    console.log("Paramètres enregistrés :", s); // à brancher sur le stockage plus tard
-    setMessage("Paramètres enregistrés.");
+    setSaving(true);
+    setMessage("");
+    try {
+      await api("/api/settings/identity", {
+        method: "PUT",
+        body: JSON.stringify({ structureName: s.nom, address: s.adresse, managerName: s.responsable }),
+      });
+      await api("/api/settings/currency", {
+        method: "PUT",
+        body: JSON.stringify({
+          currencySymbol: s.symbole,
+          numberFormat: ({ "1 234,56": "SPACE_COMMA", "1.234,56": "DOT_COMMA", "1,234.56": "COMMA_DOT" })[s.format],
+          showCents: s.centimes,
+        }),
+      });
+      await api("/api/settings/period", {
+        method: "PUT",
+        body: JSON.stringify({
+          periodMode: ({ mensuelle: "MONTHLY", annuelle: "YEARLY", libre: "CUSTOM" })[s.periode],
+          ...(s.periode === "libre" ? { periodStart: s.du, periodEnd: s.au } : {}),
+        }),
+      });
+      await api("/api/settings/alerts", {
+        method: "PUT",
+        body: JSON.stringify({
+          alertsEnabled: s.alertes,
+          allowNegative: s.negatifs,
+          negativeMode: s.comportement === "confirmation" ? "CONFIRM" : "WARN",
+        }),
+      });
+      await api("/api/settings/backup", {
+        method: "PUT",
+        body: JSON.stringify({ autoBackupEnabled: s.autoBackup, autoBackupDir: s.autoBackupDir.trim() || null }),
+      });
+
+      if (original.pinActif && !s.pinActif) {
+        const currentPin = window.prompt("Saisissez le code PIN actuel pour désactiver la protection.");
+        if (currentPin === null) throw new Error("Désactivation du PIN annulée.");
+        await api("/api/settings/pin", {
+          method: "DELETE",
+          body: JSON.stringify({ currentPin }),
+        });
+      } else if (s.pinActif && s.pin) {
+        await api("/api/settings/pin", {
+          method: "POST",
+          body: JSON.stringify({ pin: s.pin, confirm: s.pinConfirm }),
+        });
+      } else if (!original.pinActif && s.pinActif) {
+        throw new Error("Saisissez et confirmez un PIN de 4 à 8 chiffres pour activer la protection.");
+      }
+
+      const updated = { ...s, pin: "", pinConfirm: "" };
+      setS(updated);
+      setOriginal(updated);
+      await onDataChange?.();
+      setMessage("Paramètres enregistrés dans le backend.");
+    } catch (saveError) {
+      setMessage(saveError.message);
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const enregistrerLogo = async () => {
+    if (!s.logoSourcePath.trim()) {
+      setMessage("Indiquez le chemin du fichier logo accessible au serveur.");
+      return;
+    }
+    setSaving(true);
+    setMessage("");
+    try {
+      const settings = await api("/api/settings/logo", {
+        method: "POST",
+        body: JSON.stringify({ sourcePath: s.logoSourcePath.trim() }),
+      });
+      setS((current) => ({ ...current, logoPath: settings.logo_path, logoSourcePath: "" }));
+      setOriginal((current) => ({ ...current, logoPath: settings.logo_path }));
+      setMessage("Logo enregistré dans le backend.");
+    } catch (saveError) {
+      setMessage(saveError.message);
+    } finally {
+      setSaving(false);
+    }
   };
 
   const annuler = () => {
-    setS(INITIAL);
+    setS({ ...original, pin: "", pinConfirm: "" });
     setMessage("");
   };
+
+  if (loading) return <p role="status">Chargement des paramètres…</p>;
 
   return (
     <>
@@ -103,11 +226,11 @@ export default function Parametres({ onLock }) {
         </div>
         <div className="par-head-actions">
           <button className="btn" type="button" onClick={annuler}>Annuler</button>
-          <button className="btn primary" type="button" onClick={enregistrer}>Enregistrer les paramètres</button>
+          <button className="btn primary" type="button" onClick={enregistrer} disabled={saving}>{saving ? "Enregistrement…" : "Enregistrer les paramètres"}</button>
         </div>
       </header>
 
-      {message && <div className={pinOk ? "par-msg" : "par-msg err"}>{message}</div>}
+      {message && <div className={message.startsWith("Paramètres enregistrés") ? "par-msg" : "par-msg err"} role={message.startsWith("Paramètres enregistrés") ? "status" : "alert"}>{message}</div>}
 
       <div className="par-layout">
         {/* ===== Colonne gauche ===== */}
@@ -132,7 +255,19 @@ export default function Parametres({ onLock }) {
               </div>
               <div className="par-field">
                 <span className="lbl">Logo</span>
-                <button className="par-logo" type="button">Déposer le logo</button>
+                <div className="par-logo">
+                  <span>{s.logoPath ? `Logo enregistré : ${s.logoPath.split("/").pop()}` : "Aucun logo enregistré"}</span>
+                  <input
+                    className="par-in"
+                    aria-label="Chemin du logo accessible au serveur"
+                    placeholder="Chemin du fichier sur le serveur"
+                    value={s.logoSourcePath}
+                    onChange={onText("logoSourcePath")}
+                  />
+                  <button className="btn" type="button" onClick={enregistrerLogo} disabled={saving}>
+                    {saving ? "Enregistrement…" : "Enregistrer le logo"}
+                  </button>
+                </div>
               </div>
             </div>
           </section>
@@ -215,6 +350,18 @@ export default function Parametres({ onLock }) {
             </div>
             <p className="par-note">Les opérations du journal et du tableau de bord suivent la période choisie.</p>
           </section>
+
+          <section className="g par-card">
+            <h2>Sauvegarde automatique</h2>
+            <label className="par-check">
+              <input type="checkbox" checked={s.autoBackup} onChange={onCheck("autoBackup")} />
+              Sauvegarder à la fermeture de l’application
+            </label>
+            <label className="par-field">
+              <span className="lbl">Dossier côté serveur</span>
+              <input className="par-in" value={s.autoBackupDir} onChange={onText("autoBackupDir")} placeholder="Dossier par défaut si vide" />
+            </label>
+          </section>
         </div>
 
         {/* ===== Colonne droite ===== */}
@@ -258,7 +405,7 @@ export default function Parametres({ onLock }) {
             <p className="par-desc">Glisser-déposer ou flèches, comme sur le tableau de bord.</p>
             <div className="par-list">
               {s.enveloppes.map((env, i) => (
-                <div className="par-env" key={env.nom}>
+              <div className="par-env" key={env.id ?? env.nom}>
                   <span className="par-grip"><Grip /></span>
                   <span className="par-dot" style={{ background: env.couleur }} />
                   <span className="par-env-name">{env.nom}</span>
@@ -283,21 +430,21 @@ export default function Parametres({ onLock }) {
               <label className="par-field">
                 <span className="lbl">Nouveau code PIN</span>
                 <input
-                  className="par-in" type="password" inputMode="numeric" maxLength={4}
+                  className="par-in" type="password" inputMode="numeric" maxLength={8}
                   value={s.pin} disabled={!s.pinActif}
-                  onChange={(e) => set("pin", e.target.value.replace(/\D/g, ""))}
+                  onChange={(e) => set("pin", e.target.value.replace(/\D/g, "").slice(0, 8))}
                 />
               </label>
               <label className="par-field">
                 <span className="lbl">Confirmer</span>
                 <input
-                  className="par-in" type="password" inputMode="numeric" maxLength={4}
+                  className="par-in" type="password" inputMode="numeric" maxLength={8}
                   value={s.pinConfirm} disabled={!s.pinActif}
-                  onChange={(e) => set("pinConfirm", e.target.value.replace(/\D/g, ""))}
+                  onChange={(e) => set("pinConfirm", e.target.value.replace(/\D/g, "").slice(0, 8))}
                 />
               </label>
             </div>
-            <p className="par-note">Le code est demandé à chaque ouverture. Décochez pour désactiver la protection.</p>
+            <p className="par-note">Le code est demandé à chaque ouverture. Le PIN doit contenir 4 à 8 chiffres. Pour désactiver la protection, votre PIN actuel sera demandé.</p>
             <button className="btn par-full" type="button" onClick={() => onLock?.()}>Verrouiller maintenant</button>
           </section>
         </div>

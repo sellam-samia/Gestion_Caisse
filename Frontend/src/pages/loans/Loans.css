@@ -223,7 +223,7 @@
 
 .loan-create {
   display: flex;
-  width: min(460px, 100%);
+  width: min(650px, 100%);
   max-height: 90vh;
   flex-direction: column;
   gap: 12px;
@@ -240,6 +240,107 @@
 
 .loan-create h2 {
   font-size: 19px;
+}
+
+.movement-modes {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 12px;
+  background: #f0ede4;
+}
+
+.movement-modes button {
+  min-height: 40px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+  font: 600 13px var(--font);
+}
+
+.movement-modes button.is-active {
+  background: var(--green, #2f6f6a);
+  color: #fff;
+}
+
+.movement-pairs {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: end;
+  gap: 12px;
+}
+
+.movement-pairs .field,
+.movement-fields .field {
+  min-width: 0;
+  gap: 6px;
+}
+
+.movement-pairs .in,
+.movement-fields .in,
+.loan-create > .field .in {
+  min-height: 44px;
+}
+
+.movement-arrow {
+  padding-bottom: 10px;
+  color: var(--muted);
+  font-size: 22px;
+  font-weight: 700;
+}
+
+.movement-fields {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.movement-notice {
+  padding: 12px 14px;
+  border-radius: 12px;
+  font: 500 13px/1.45 var(--font);
+}
+
+.loan-notice {
+  background: #e5eef8;
+  color: #315a83;
+}
+
+.transfer-notice {
+  background: #e4f1ec;
+  color: #245c4e;
+}
+
+.movement-preview {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: #f0ede4;
+}
+
+.movement-preview > div {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.movement-preview strong {
+  overflow: hidden;
+  color: var(--muted);
+  font: 700 11px var(--font);
+  text-overflow: ellipsis;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.movement-preview span {
+  font: 600 13px var(--font);
 }
 
 .loan-create-error {
@@ -273,5 +374,24 @@
   .loans-card .btn.sm-h {
     padding: 0 5px;
     font-size: 10px;
+  }
+
+  .movement-pairs {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+  }
+
+  .movement-arrow {
+    display: none;
+  }
+
+  .movement-preview {
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+
+  .movement-modes button {
+    padding: 4px;
+    font-size: 11px;
   }
 }

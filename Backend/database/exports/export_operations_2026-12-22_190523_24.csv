@@ -1,0 +1,11 @@
+﻿Date;Type;Enveloppe / flux;Montant;Motif;Référence
+2026-12-22;Entrée;zakat;10000.00;Collecte du vendredi;
+2026-12-22;Sortie;femme de minage;1000.00;Achat matériel;
+2026-12-22;Emprunt;zakat -> femme de minage;10000.00;dette;
+2026-12-22;Remboursement;femme de minage -> zakat;5000.00;Remboursement partiel;
+2026-12-22;Remboursement;femme de minage -> zakat;5000.00;Remboursement complet;
+2026-12-22;Permutation;zakat -> femme de minage;1500.00;Transfert zakat -> femme de minage;
+2026-12-22;Emprunt;zakat -> femme de minage;500.00;kjl;
+2026-12-22;Emprunt;zakat -> femme de minage;1000.00;Emprunt zakat -> femme de minage;
+2026-12-22;Permutation;zakat -> femme de minage;1000.00;sans dette;
+2026-12-22;Emprunt;zakat -> femme de minage;10.00;Emprunt zakat -> femme de minage;

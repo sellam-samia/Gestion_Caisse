@@ -45,14 +45,26 @@
 .par-identite { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 0.9fr); gap: 16px; }
 .par-fields { display: flex; flex-direction: column; gap: 12px; }
 .par-logo {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
   flex: 1;
   min-height: 150px;
   border: 2px dashed rgba(90, 58, 34, 0.3);
   border-radius: 16px;
   background: #f3ebdb;
   color: var(--muted);
-  cursor: pointer;
   font: 600 14px var(--font);
+  padding: 14px;
+}
+.par-logo .par-in {
+  min-height: 40px;
+  font-size: 12px;
+}
+.par-logo .btn {
+  min-height: 38px;
 }
 
 /* Langue */

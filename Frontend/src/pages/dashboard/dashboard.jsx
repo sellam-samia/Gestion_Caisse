@@ -8,6 +8,7 @@ export default function Dashboard({
   periodTotals,
   period,
   periodLabel,
+  structureInfo = {},
   onPeriodChange,
   onEntry,
   onExit,
@@ -24,7 +25,11 @@ export default function Dashboard({
       <header className="page-head">
         <div>
           <h1>Tableau de bord</h1>
-          <p>Situation de la caisse au {dateLabel}</p>
+          <p>
+            {structureInfo.name || structureInfo.address || structureInfo.manager
+              ? [structureInfo.name, structureInfo.address, structureInfo.manager && `Responsable : ${structureInfo.manager}`, `Situation au ${dateLabel}`].filter(Boolean).join(' · ')
+              : `Situation de la caisse au ${dateLabel}`}
+          </p>
         </div>
         <div className="g period">
           <button className="btn icon" type="button" aria-label="Période précédente" onClick={() => onPeriodChange?.(-1)}><Icon name="cl" /></button>
