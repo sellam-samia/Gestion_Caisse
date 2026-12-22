@@ -39,7 +39,7 @@ export default function Journal({ onOperation }) {
 
   return (
     <>
-      <header className="page-head">
+      <header className="page-head journal-head">
         <div>
           <h1>Journal général</h1>
           <p>Toutes les opérations, de la plus récente à la plus ancienne.</p>

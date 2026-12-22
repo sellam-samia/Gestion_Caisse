@@ -1,8 +1,17 @@
 import Icon from '../../components/Icon.jsx';
 import EnvelopeCard from '../../components/EnvelopeCard.jsx';
-import { totals, envelopes } from '../../data.js';
+import { totals, envelopes as defaultEnvelopes } from '../../data.js';
 
-export default function Dashboard({ onEntry, onExit, onSwap, onNewEnvelope, onOpenEnvelope, onArchived }) {
+export default function Dashboard({
+  envelopes = defaultEnvelopes,
+  archivedCount = 0,
+  onEntry,
+  onExit,
+  onSwap,
+  onNewEnvelope,
+  onOpenEnvelope,
+  onArchived,
+}) {
   return (
     <>
       <header className="page-head">
@@ -45,7 +54,7 @@ export default function Dashboard({ onEntry, onExit, onSwap, onNewEnvelope, onOp
 
       <div className="section-head">
         <h2>Enveloppes ({envelopes.length})</h2>
-        <button className="link" onClick={onArchived}>Enveloppes archivées (1)</button>
+        <button type="button" className="link" onClick={onArchived}>Enveloppes archivées ({archivedCount})</button>
       </div>
       <section className="cards">
         {envelopes.map((e) => <EnvelopeCard key={e.id} env={e} onOpen={onOpenEnvelope} />)}

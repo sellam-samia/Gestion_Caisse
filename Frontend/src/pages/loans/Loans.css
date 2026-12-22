@@ -17,9 +17,63 @@
   overflow: hidden;
 }
 
+.loans-card .table-scroll {
+  overflow-x: hidden;
+}
+
+.loans-card .loans-table {
+  width: 100%;
+  min-width: 0;
+  table-layout: fixed;
+}
+
+.loans-card .loans-table th,
+.loans-card .loans-table td {
+  padding: 9px 8px;
+  overflow-wrap: anywhere;
+}
+
+.loans-card .loans-table th {
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+.loans-card .loans-table td {
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.loans-card .loans-table th:first-child,
+.loans-card .loans-table td:first-child {
+  width: 27%;
+}
+
+.loans-card .loans-table th:nth-child(2),
+.loans-card .loans-table td:nth-child(2),
+.loans-card .loans-table th:nth-child(3),
+.loans-card .loans-table td:nth-child(3) {
+  width: 13%;
+}
+
+.loans-card .loans-table th:nth-child(4),
+.loans-card .loans-table td:nth-child(4) {
+  width: 12%;
+}
+
+.loans-card .loans-table th:nth-child(5),
+.loans-card .loans-table td:nth-child(5) {
+  width: 15%;
+}
+
+.loans-card .loans-table th:nth-child(6),
+.loans-card .loans-table td:nth-child(6) {
+  width: 20%;
+}
+
 .loans-card h2 {
   padding: 20px 22px;
-  font: 800 20px var(--font);
+  font: 700 18px var(--font);
 }
 
 .loans-card h2 small {
@@ -29,7 +83,19 @@
 }
 
 .loan-who {
-  font-weight: 800;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.loan-remaining {
+  font-weight: 700;
+  white-space: normal !important;
+}
+
+.loans-card .badge {
+  white-space: normal;
+  text-align: center;
 }
 
 .loan-date {
@@ -42,49 +108,70 @@
 }
 
 .btn.sm-h {
-  min-height: 40px;
+  min-height: 34px;
+  padding: 0 8px;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.2;
+  white-space: normal;
 }
 
 .loans-panel {
   display: flex;
   min-width: 0;
-  flex: 1 1 320px;
+  flex: 1 1 300px;
   flex-direction: column;
-  gap: 16px;
-  padding: 24px;
+  gap: 12px;
+  max-width: 520px;
+  padding: 20px;
 }
 
 .loans-panel h2 {
-  font: 800 20px var(--font);
+  font: 700 17px var(--font);
+}
+
+.loans-panel > .radio,
+.loans-panel > .field {
+  flex: none;
+}
+
+.loans-panel > .field {
+  width: 100%;
+  gap: 6px;
+}
+
+.loans-panel > .field .in {
+  min-height: 40px;
+  font-size: 14px;
 }
 
 .loan-summary {
-  padding: 14px 16px;
+  padding: 12px 14px;
   border-radius: 14px;
   background: rgba(201, 163, 92, 0.2);
 }
 
 .loan-summary strong {
   display: block;
-  font: 800 16px var(--font);
+  font: 600 14px var(--font);
 }
 
 .loan-summary span {
   color: #4a3626;
-  font: 500 14px var(--font);
+  font: 500 13px var(--font);
 }
 
 .radio {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
   cursor: pointer;
-  font: 600 15px var(--font);
+  font: 500 13px var(--font);
 }
 
 .radio input {
-  width: 20px;
-  height: 20px;
+  width: 18px;
+  height: 18px;
   accent-color: var(--brown);
 }
 
@@ -101,7 +188,7 @@
 
 .loan-preview {
   color: #4a3626;
-  font: 500 14px/1.7 var(--font);
+  font: 500 13px/1.5 var(--font);
   white-space: normal;
 }
 
@@ -124,7 +211,23 @@
 }
 
 @media (max-width: 720px) {
-  .loans-card .tb {
-    min-width: 760px;
+  .loans-card .loans-table th,
+  .loans-card .loans-table td {
+    padding: 8px 5px;
+    font-size: 11px;
+  }
+
+  .loans-card .loans-table th {
+    font-size: 8px;
+  }
+
+  .loans-card .loans-table .badge {
+    padding: 3px 5px;
+    font-size: 8px;
+  }
+
+  .loans-card .btn.sm-h {
+    padding: 0 5px;
+    font-size: 10px;
   }
 }

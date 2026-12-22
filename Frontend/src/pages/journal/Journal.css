@@ -6,11 +6,21 @@
 }
 
 .filters {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  gap: 14px;
-  padding: 18px 20px;
+  display: grid;
+  grid-template-columns: minmax(190px, 2fr) repeat(3, minmax(140px, 1fr)) auto;
+  align-items: end;
+  gap: 10px;
+  padding: 14px 16px;
+}
+
+.filters > .field {
+  flex: initial;
+}
+
+.filters .in {
+  min-height: 40px;
+  padding-inline: 11px;
+  font-size: 13px;
 }
 
 .field {
@@ -44,7 +54,7 @@
 
 .search svg {
   position: absolute;
-  top: 14px;
+  top: 11px;
   inset-inline-start: 14px;
   color: var(--muted);
 }
@@ -54,15 +64,25 @@
 }
 
 .reset {
-  min-height: 46px;
+  min-height: 40px;
+  padding-inline: 12px;
+  font-size: 12px;
 }
 
 .table-card {
+  flex: none;
   overflow: hidden;
 }
 
 .table-scroll {
+  flex: none;
   overflow-x: auto;
+}
+
+.journal-head,
+.filters,
+.table-foot {
+  flex: none;
 }
 
 .tb {
@@ -140,6 +160,20 @@
   clip: rect(0, 0, 0, 0);
   white-space: nowrap;
   clip-path: inset(50%);
+}
+
+@media (max-width: 900px) {
+  .filters {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .filters > .field.grow2 {
+    grid-column: 1 / -1;
+  }
+
+  .filters > .reset {
+    justify-self: start;
+  }
 }
 
 @media (max-width: 720px) {

@@ -43,29 +43,19 @@ export default function OperationModal({
   onClose,
   onSave,
   envelopes = [],
+  initialEnvelopeId,
   totalBalance = 0,
   motifs = MOTIFS_PAR_DEFAUT,
   allowNegative = true,
   onInsufficient,
 }) {
   const [mode, setMode] = useState(type);
-  const [envelopeId, setEnvelopeId] = useState("");
+  const [envelopeId, setEnvelopeId] = useState(initialEnvelopeId ?? envelopes[0]?.id ?? "");
   const [montant, setMontant] = useState("");
   const [date, setDate] = useState(aujourdhui());
   const [motif, setMotif] = useState("");
   const [reference, setReference] = useState("");
   const [fichier, setFichier] = useState("");
-
-  useEffect(() => {
-    if (!open) return;
-    setMode(type);
-    setEnvelopeId(envelopes[0]?.id ?? "");
-    setMontant("");
-    setDate(aujourdhui());
-    setMotif("");
-    setReference("");
-    setFichier("");
-  }, [open, type]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     if (!open) return;
