@@ -109,6 +109,11 @@ export default function Loans({ onExportPdf, onDataChange }) {
         : `Maximum ${euro(remaining)}.`)
     : '';
   const eligibleEnvelopes = useMemo(() => envelopes.filter((envelope) => !envelope.isArchived), [envelopes]);
+  const transferAmountCents = toCents(draft.amount);
+  const sourceEnvelope = eligibleEnvelopes.find((envelope) => envelope.id === Number(draft.fromId));
+  const destinationEnvelope = eligibleEnvelopes.find((envelope) => envelope.id === Number(draft.toId));
+  const hasMovementPreview = sourceEnvelope && destinationEnvelope
+    && sourceEnvelope.id !== destinationEnvelope.id && transferAmountCents > 0;
 
   const pickLoan = (loan) => {
     setSelectedId(loan.id);
@@ -312,37 +317,76 @@ export default function Loans({ onExportPdf, onDataChange }) {
         <div className="loan-modal-backdrop" onMouseDown={(event) => event.target === event.currentTarget && !saving && setNewOpen(false)}>
           <form className="g loan-create" role="dialog" aria-modal="true" aria-labelledby="loan-create-title" onSubmit={createMovement}>
             <header>
-              <h2 id="loan-create-title">{newMode === 'loan' ? 'Nouvel emprunt' : 'Nouvelle permutation'}</h2>
+              <h2 id="loan-create-title">Permutation entre enveloppes</h2>
               <button className="om-close" type="button" aria-label="Fermer" onClick={() => setNewOpen(false)} disabled={saving}>×</button>
             </header>
-            <label className="field">
-              <span className="lbl">{newMode === 'loan' ? 'Enveloppe prêteuse' : 'Enveloppe source'}</span>
-              <select className="in" value={draft.fromId} onChange={(event) => setDraft((current) => ({ ...current, fromId: event.target.value }))}>
-                {eligibleEnvelopes.map((envelope) => <option key={envelope.id} value={envelope.id}>{envelope.name} · {euro(envelope.balanceCents)}</option>)}
-              </select>
-            </label>
-            <label className="field">
-              <span className="lbl">{newMode === 'loan' ? 'Enveloppe emprunteuse' : 'Enveloppe destination'}</span>
-              <select className="in" value={draft.toId} onChange={(event) => setDraft((current) => ({ ...current, toId: event.target.value }))}>
-                {eligibleEnvelopes.map((envelope) => <option key={envelope.id} value={envelope.id}>{envelope.name}</option>)}
-              </select>
-            </label>
-            <label className="field">
-              <span className="lbl">Montant *</span>
-              <input className="in" inputMode="decimal" value={draft.amount} onChange={(event) => setDraft((current) => ({ ...current, amount: event.target.value }))} />
-            </label>
-            <label className="field">
-              <span className="lbl">Date</span>
-              <input className="in" type="date" value={draft.date} onChange={(event) => setDraft((current) => ({ ...current, date: event.target.value }))} />
-            </label>
+            <div className="movement-modes" role="group" aria-label="Type de permutation">
+              <button
+                className={newMode === 'loan' ? 'is-active' : ''}
+                type="button"
+                aria-pressed={newMode === 'loan'}
+                onClick={() => setNewMode('loan')}
+              >
+                Emprunt (avec dette)
+              </button>
+              <button
+                className={newMode === 'transfer' ? 'is-active' : ''}
+                type="button"
+                aria-pressed={newMode === 'transfer'}
+                onClick={() => setNewMode('transfer')}
+              >
+                Transfert définitif (sans dette)
+              </button>
+            </div>
+            <div className="movement-pairs">
+              <label className="field">
+                <span className="lbl">{newMode === 'loan' ? 'Enveloppe prêteuse *' : 'Enveloppe source *'}</span>
+                <select className="in" value={draft.fromId} onChange={(event) => setDraft((current) => ({ ...current, fromId: event.target.value }))}>
+                  {eligibleEnvelopes.map((envelope) => <option key={envelope.id} value={envelope.id}>{envelope.name} · {euro(envelope.balanceCents)}</option>)}
+                </select>
+              </label>
+              <span className="movement-arrow" aria-hidden="true">→</span>
+              <label className="field">
+                <span className="lbl">{newMode === 'loan' ? 'Enveloppe emprunteuse *' : 'Enveloppe destinataire *'}</span>
+                <select className="in" value={draft.toId} onChange={(event) => setDraft((current) => ({ ...current, toId: event.target.value }))}>
+                  {eligibleEnvelopes.map((envelope) => <option key={envelope.id} value={envelope.id}>{envelope.name} · {euro(envelope.balanceCents)}</option>)}
+                </select>
+              </label>
+            </div>
+            <div className="movement-fields">
+              <label className="field">
+                <span className="lbl">Montant *</span>
+                <input className="in" inputMode="decimal" value={draft.amount} onChange={(event) => setDraft((current) => ({ ...current, amount: event.target.value }))} />
+              </label>
+              <label className="field">
+                <span className="lbl">Date</span>
+                <input className="in" type="date" value={draft.date} onChange={(event) => setDraft((current) => ({ ...current, date: event.target.value }))} />
+              </label>
+            </div>
             <label className="field">
               <span className="lbl">Motif</span>
               <input className="in" value={draft.reason} onChange={(event) => setDraft((current) => ({ ...current, reason: event.target.value }))} />
             </label>
+            {newMode === 'loan' ? (
+              <div className="movement-notice loan-notice" role="status">
+                Une dette interne est créée : {destinationEnvelope?.name || 'L’enveloppe emprunteuse'} devra rembourser {draft.amount && transferAmountCents > 0 ? euro(transferAmountCents) : 'le montant'} à {sourceEnvelope?.name || 'l’enveloppe prêteuse'}. Le total du coffre ne change pas.
+              </div>
+            ) : (
+              <div className="movement-notice transfer-notice" role="status">
+                Le montant est transféré définitivement. Aucune dette ne sera créée et le total du coffre reste inchangé.
+              </div>
+            )}
+            {hasMovementPreview && (
+              <div className="movement-preview" aria-label="Aperçu des soldes après la permutation">
+                <div><strong>{sourceEnvelope.name}</strong><span>{euro(sourceEnvelope.balanceCents)} → {euro(sourceEnvelope.balanceCents - transferAmountCents)}</span></div>
+                <div><strong>{destinationEnvelope.name}</strong><span>{euro(destinationEnvelope.balanceCents)} → {euro(destinationEnvelope.balanceCents + transferAmountCents)}</span></div>
+                <div><strong>Total du coffre</strong><span>Inchangé</span></div>
+              </div>
+            )}
             {error && <p className="loan-create-error" role="alert">{error}</p>}
             <div className="loan-create-actions">
               <button className="btn" type="button" onClick={() => setNewOpen(false)} disabled={saving}>Annuler</button>
-              <button className="btn primary" type="submit" disabled={saving}>{saving ? 'Enregistrement…' : 'Enregistrer'}</button>
+              <button className="btn primary" type="submit" disabled={saving}>{saving ? 'Enregistrement…' : newMode === 'loan' ? 'Enregistrer l’emprunt' : 'Enregistrer le transfert'}</button>
             </div>
           </form>
         </div>

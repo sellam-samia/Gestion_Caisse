@@ -1,69 +1,224 @@
-import { useState } from "react";
-import "./sauvegarde.css";
+import { useEffect, useState } from 'react';
+import { api, apiHref } from '../../utils/api.js';
+import './sauvegarde.css';
+
+const formatDate = (value) => value
+  ? new Intl.DateTimeFormat('fr-FR', { dateStyle: 'short', timeStyle: 'short' }).format(new Date(value.replace(' ', 'T')))
+  : '—';
 
 export default function Sauvegarde() {
-  const [destination, setDestination] = useState("E:\\Sauvegardes");
+  const [destination, setDestination] = useState('');
   const [autoSave, setAutoSave] = useState(true);
-  const [autoFolder, setAutoFolder] = useState("C:\\Users\\Gestionnaire\\Caisse\\Sauvegardes");
+  const [autoFolder, setAutoFolder] = useState('');
+  const [last, setLast] = useState(null);
+  const [history, setHistory] = useState([]);
+  const [restorePath, setRestorePath] = useState('');
+  const [validation, setValidation] = useState(null);
+  const [busy, setBusy] = useState('');
+  const [error, setError] = useState('');
+  const [message, setMessage] = useState('');
+
+  const load = async () => {
+    try {
+      const [lastResult, log, settings] = await Promise.all([
+        api('/api/backup/last'),
+        api('/api/backup/log'),
+        api('/api/settings'),
+      ]);
+      setLast(lastResult);
+      setHistory(log);
+      setAutoSave(Boolean(settings.auto_backup_enabled));
+      setAutoFolder(settings.auto_backup_dir ?? '');
+      setError('');
+    } catch (loadError) {
+      setError(loadError.message);
+    }
+  };
+
+  useEffect(() => {
+    let active = true;
+    Promise.all([api('/api/backup/last'), api('/api/backup/log'), api('/api/settings')])
+      .then(([lastResult, log, settings]) => {
+        if (!active) return;
+        setLast(lastResult);
+        setHistory(log);
+        setAutoSave(Boolean(settings.auto_backup_enabled));
+        setAutoFolder(settings.auto_backup_dir ?? '');
+      })
+      .catch((loadError) => {
+        if (active) setError(loadError.message);
+      });
+    return () => { active = false; };
+  }, []);
+
+  const backup = async () => {
+    setBusy('backup');
+    setMessage('');
+    try {
+      const result = await api('/api/backup/manual', {
+        method: 'POST',
+        body: JSON.stringify({ destDir: destination.trim() || undefined }),
+      });
+      setMessage(`Sauvegarde terminée : ${result.file_name}`);
+      setDestination('');
+      await load();
+    } catch (actionError) {
+      setError(actionError.message);
+    } finally {
+      setBusy('');
+    }
+  };
+
+  const saveAutoSettings = async () => {
+    setBusy('settings');
+    try {
+      await api('/api/settings/backup', {
+        method: 'PUT',
+        body: JSON.stringify({ autoBackupEnabled: autoSave, autoBackupDir: autoFolder.trim() || null }),
+      });
+      setMessage('Paramètres de sauvegarde automatique enregistrés.');
+      setError('');
+    } catch (actionError) {
+      setError(actionError.message);
+    } finally {
+      setBusy('');
+    }
+  };
+
+  const validate = async () => {
+    setBusy('validate');
+    setValidation(null);
+    setMessage('');
+    try {
+      const summary = await api('/api/backup/validate', {
+        method: 'POST',
+        body: JSON.stringify({ path: restorePath.trim() }),
+      });
+      setValidation(summary);
+      setError('');
+    } catch (actionError) {
+      setError(actionError.message);
+    } finally {
+      setBusy('');
+    }
+  };
+
+  const restore = async () => {
+    if (!validation) return;
+    const confirmed = window.confirm(
+      `Remplacer les données actuelles par cette sauvegarde ?\n${validation.envelopes_count} enveloppes · ${validation.operations_count} opérations.\nUne copie de l'état actuel sera créée avant la restauration.`,
+    );
+    if (!confirmed) return;
+    setBusy('restore');
+    try {
+      await api('/api/backup/restore', {
+        method: 'POST',
+        body: JSON.stringify({ path: restorePath.trim(), confirmed: true }),
+      });
+      window.alert('Restauration terminée. L’application va recharger les données.');
+      window.location.reload();
+    } catch (actionError) {
+      setError(actionError.message);
+      setBusy('');
+    }
+  };
 
   return (
     <>
       <header className="page-head">
         <div>
           <h1>Sauvegarde et restauration</h1>
-          <p>Vos données sont stockées sur cet ordinateur. Gardez une copie sur une clé USB ou un autre dossier.</p>
+          <p>Les sauvegardes sont enregistrées par le backend sur l’ordinateur qui héberge la base.</p>
         </div>
       </header>
 
+      {error && <div className="app-error" role="alert">{error}</div>}
+      {message && <div className="sauv-banner" role="status">{message}</div>}
       <div className="sauv-banner">
-        ✓ Dernière sauvegarde réussie · 14/12/2026 à 21:58 · E:\Sauvegardes\caisse_2026-12-14.db
+        {last
+          ? `✓ Dernière sauvegarde réussie · ${formatDate(last.created_at)} · ${last.target_path}`
+          : 'Aucune sauvegarde réussie enregistrée.'}
       </div>
 
       <div className="sauv-grid">
         <section className="g sauv-card">
           <h2>Sauvegarde manuelle</h2>
-          <p>Copie toutes les données dans un dossier ou sur une clé USB.</p>
+          <p>Copie la base, les justificatifs et le logo. Laissez vide pour utiliser le dossier de sauvegarde configuré sur le serveur.</p>
           <label className="sauv-field">
-            <span className="lbl">Destination</span>
-            <span className="sauv-row">
-              <input className="sauv-in" value={destination} onChange={(e) => setDestination(e.target.value)} />
-              <button className="btn" type="button">Parcourir</button>
-            </span>
+            <span className="lbl">Dossier de destination sur le serveur (facultatif)</span>
+            <input className="sauv-in" value={destination} onChange={(event) => setDestination(event.target.value)} placeholder="Ex. E:\Sauvegardes" />
           </label>
-          <button className="btn primary sauv-full" type="button">Sauvegarder maintenant</button>
-          <p className="sauv-hint">Confirmation affichée à la fin : « Sauvegarde terminée ».</p>
+          <button className="btn primary sauv-full" type="button" onClick={backup} disabled={!!busy}>
+            {busy === 'backup' ? 'Sauvegarde…' : 'Sauvegarder maintenant'}
+          </button>
+          {last && (
+            <a className="btn sauv-full" href={apiHref(`/api/backup/${last.id}/download`)} download={last.target_path?.split(/[\\/]/).pop()}>
+              Télécharger la dernière sauvegarde
+            </a>
+          )}
         </section>
 
         <section className="g sauv-card">
           <h2>Sauvegarde automatique</h2>
-          <p>Une copie est faite à chaque fermeture de l'application.</p>
+          <p>Le backend effectue cette copie à la fermeture de l’application.</p>
           <label className="sauv-check">
-            <input type="checkbox" checked={autoSave} onChange={(e) => setAutoSave(e.target.checked)} />
+            <input type="checkbox" checked={autoSave} onChange={(event) => setAutoSave(event.target.checked)} />
             Sauvegarder à la fermeture
           </label>
           <label className="sauv-field">
-            <span className="lbl">Dossier automatique</span>
-            <input className="sauv-in" value={autoFolder} onChange={(e) => setAutoFolder(e.target.value)} />
+            <span className="lbl">Dossier automatique sur le serveur</span>
+            <input className="sauv-in" value={autoFolder} onChange={(event) => setAutoFolder(event.target.value)} placeholder="Dossier par défaut du serveur" />
           </label>
+          <button className="btn primary sauv-full" type="button" onClick={saveAutoSettings} disabled={!!busy}>
+            {busy === 'settings' ? 'Enregistrement…' : 'Enregistrer la configuration'}
+          </button>
           <div className="sauv-warning">
-            <strong>Si la sauvegarde échoue,</strong> un message l'indique à la fermeture et propose de réessayer ou de quitter.
+            Les chemins désignent des dossiers accessibles au serveur, pas au navigateur.
           </div>
         </section>
 
         <section className="g sauv-card">
           <h2>Restaurer une sauvegarde</h2>
-          <p>Récupérez vos données après un problème ou sur un nouvel ordinateur.</p>
+          <p>Validez le fichier avant de remplacer les données actuelles. Le serveur crée une sauvegarde de sécurité préalable.</p>
           <label className="sauv-field">
-            <span className="lbl">Fichier de sauvegarde</span>
-            <span className="sauv-row">
-              <input className="sauv-in" readOnly value="caisse_2026-12-14.db" />
-              <button className="btn" type="button">Choisir</button>
-            </span>
+            <span className="lbl">Chemin du fichier .db sur le serveur</span>
+            <input className="sauv-in" value={restorePath} onChange={(event) => { setRestorePath(event.target.value); setValidation(null); }} placeholder="Ex. E:\Sauvegardes\caisse_2026-12-22.db" />
           </label>
-          <p className="sauv-ok">✓ Fichier exploitable · 7 enveloppes, 312 opérations</p>
-          <button className="btn danger sauv-full" type="button">Restaurer…</button>
+          <button className="btn sauv-full" type="button" onClick={validate} disabled={!!busy || !restorePath.trim()}>
+            {busy === 'validate' ? 'Vérification…' : 'Vérifier le fichier'}
+          </button>
+          {validation && (
+            <p className="sauv-ok" role="status">
+              ✓ Fichier exploitable · {validation.envelopes_count} enveloppes · {validation.operations_count} opérations · {(validation.size_bytes / 1024 / 1024).toFixed(2)} Mo
+            </p>
+          )}
+          <button className="btn danger sauv-full" type="button" onClick={restore} disabled={!!busy || !validation}>
+            {busy === 'restore' ? 'Restauration…' : 'Restaurer cette sauvegarde…'}
+          </button>
         </section>
       </div>
+
+      <section className="g sauv-history">
+        <h2>Historique des sauvegardes</h2>
+        <div className="table-scroll">
+          <table className="tb">
+            <thead><tr><th>Date</th><th>Type</th><th>Statut</th><th>Fichier / erreur</th><th>Taille</th><th>Action</th></tr></thead>
+            <tbody>
+              {history.map((item) => (
+                <tr key={item.id}>
+                  <td>{formatDate(item.created_at)}</td>
+                  <td>{item.kind === 'AUTO' ? 'Automatique' : item.kind === 'MANUAL' ? 'Manuelle' : 'Avant restauration'}</td>
+                  <td>{item.status === 'OK' ? 'Réussie' : 'Échec'}</td>
+                  <td>{item.status === 'OK' ? item.target_path : item.error_message}</td>
+                  <td>{item.size_bytes ? `${(item.size_bytes / 1024 / 1024).toFixed(2)} Mo` : '—'}</td>
+                  <td>{item.status === 'OK' && <a className="link" href={apiHref(`/api/backup/${item.id}/download`)} download>Télécharger</a>}</td>
+                </tr>
+              ))}
+              {history.length === 0 && <tr><td colSpan={6} className="empty">Aucune sauvegarde dans l’historique.</td></tr>}
+            </tbody>
+          </table>
+        </div>
+      </section>
     </>
   );
 }

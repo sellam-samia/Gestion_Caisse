@@ -8,6 +8,7 @@ import Loans from './pages/loans/Loans.jsx';
 import Audit from './pages/audit/Audit.jsx';
 import Guide from './pages/guide/guide.jsx';
 import Parametres from './pages/parametres/parametres.jsx';
+import Pin from './pages/pin/pin.jsx';
 import EnvelopeDetail from './pages/envelope/EnvelopeDetail.jsx';
 import EnvelopeForm from './components/EnvelopeForm.jsx';
 import Archived from './components/Archived.jsx';
@@ -107,6 +108,11 @@ export default function App() {
   const [dashboard, setDashboard] = useState(null);
   const [archived, setArchived] = useState([]);
   const [structureName, setStructureName] = useState('');
+  const [structureInfo, setStructureInfo] = useState({ name: '', address: '', manager: '' });
+  const [pinEnabled, setPinEnabled] = useState(false);
+  const [locked, setLocked] = useState(false);
+  const [pinError, setPinError] = useState('');
+  const [pinSubmitting, setPinSubmitting] = useState(false);
   const [selectedEnvelope, setSelectedEnvelope] = useState(null);
   const [envelopeDetails, setEnvelopeDetails] = useState(null);
   const [detailLoading, setDetailLoading] = useState(false);
@@ -138,6 +144,12 @@ export default function App() {
     setDashboard({ ...data, envelopes: activeEnvelopes });
     setArchived(archivedRows.map(mapArchivedEnvelope));
     setStructureName(settings.structure_name ?? '');
+    setStructureInfo({
+      name: settings.structure_name ?? '',
+      address: settings.address ?? '',
+      manager: settings.manager_name ?? '',
+    });
+    setPinEnabled(settings.pin_enabled === 1);
     setSelectedEnvelope((current) => current
       ? activeEnvelopes.find((envelope) => envelope.id === current.id) ?? current
       : current);
@@ -161,6 +173,7 @@ export default function App() {
         const data = await fetchDashboardData();
         if (active) {
           applyDashboardData(data);
+          setLocked(data[2].pin_enabled === 1);
           setError('');
         }
       } catch (loadError) {
@@ -210,6 +223,35 @@ export default function App() {
     await loadDashboard();
     if (page === 'envelope' && selectedEnvelope) {
       await loadEnvelopeDetails(selectedEnvelope.id);
+    }
+  };
+
+  const lockApplication = () => {
+    if (!pinEnabled) {
+      setError('Activez la protection par code PIN dans Paramètres avant de verrouiller l’application.');
+      return;
+    }
+    setPinError('');
+    setError('');
+    setLocked(true);
+  };
+
+  const verifyPin = async (pin) => {
+    setPinSubmitting(true);
+    setPinError('');
+    try {
+      const result = await api('/api/settings/pin/verify', {
+        method: 'POST',
+        body: JSON.stringify({ pin }),
+      });
+      if (!result.unlocked) throw new Error('Impossible de déverrouiller la caisse.');
+      setLocked(false);
+      setPinError('');
+      setPage('dash');
+    } catch (verificationError) {
+      setPinError(verificationError.message);
+    } finally {
+      setPinSubmitting(false);
     }
   };
 
@@ -298,6 +340,15 @@ export default function App() {
     return <main className="app-loading" role="status">Connexion au backend et chargement des données…</main>;
   }
 
+  if (locked && pinEnabled) {
+    return <Pin
+      structureName={structureName}
+      error={pinError}
+      submitting={pinSubmitting}
+      onUnlock={verifyPin}
+    />;
+  }
+
   return (
     <div className="app">
       <Sidebar
@@ -305,6 +356,7 @@ export default function App() {
         onNavigate={setPage}
         structureName={structureName}
         connected={Boolean(dashboard)}
+        onLock={lockApplication}
       />
 
       <main className="main">
@@ -328,6 +380,7 @@ export default function App() {
               }}
               period={dashboard.period}
               periodLabel={periodLabel}
+              structureInfo={structureInfo}
               onPeriodChange={(offset) => setMonth((current) => shiftMonth(current, offset))}
               onEntry={() => openOperation('entree')}
               onExit={() => openOperation('sortie')}
@@ -378,7 +431,7 @@ export default function App() {
         {page === 'reports' && <Rapport />}
         {page === 'backup' && <Sauvegarde />}
         {page === 'guide' && <Guide onNavigate={setPage} />}
-        {page === 'settings' && <Parametres onLock={() => {}} />}
+        {page === 'settings' && <Parametres onLock={lockApplication} onDataChange={refreshAfterChange} />}
         {!PAGES.includes(page) && (
           <div className="g placeholder">
             <h1>À venir</h1>
