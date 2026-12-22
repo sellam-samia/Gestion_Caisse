@@ -109,6 +109,23 @@ export const journalTypes = {
   remboursement: { label: 'Remboursement', bg: '#f3e2b4', fg: '#6b4a0a', sign: '', color: '#2b1a0f' },
 };
 
+export const initialArchived = [
+  {
+    id: 900,
+    name: 'RAMADAN 2025',
+    icon: 'star',
+    color: '#b8862e',
+    balance: '120,00 €',
+    negative: false,
+    target: '0,00 €',
+    pct: 0,
+    up: '0,00 €',
+    down: '0,00 €',
+    archivedOn: '2025-04-02',
+    ops: 23,
+  },
+];
+
 export const journalPeriods = [
   { value: '2026-12', label: 'Décembre 2026' },
   { value: '2026-11', label: 'Novembre 2026' },

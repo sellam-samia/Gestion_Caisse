@@ -114,7 +114,7 @@ export default function Loans({ onNewLoan, onExportPdf }) {
           <section className="g loans-card">
             <h2>En cours <small>({open.length})</small></h2>
             <div className="table-scroll">
-              <table className="tb">
+              <table className="tb loans-table">
                 <thead>
                   <tr><th>Prêteuse → Emprunteuse</th><th>Initial</th><th>Remboursé</th><th>Restant</th><th>Statut</th><th /></tr>
                 </thead>
@@ -129,7 +129,7 @@ export default function Loans({ onNewLoan, onExportPdf }) {
                         </td>
                         <td className="n">{eur(loan.initial)}</td>
                         <td className="n">{eur(loan.repaid)}</td>
-                        <td className="n" style={{ fontWeight: 800 }}>{eur(loan.initial - loan.repaid)}</td>
+                        <td className="n loan-remaining">{eur(loan.initial - loan.repaid)}</td>
                         <td><span className="badge" style={{ background: loanStatus.bg, color: loanStatus.fg }}>{loanStatus.label}</span></td>
                         <td>
                           <button
@@ -152,7 +152,7 @@ export default function Loans({ onNewLoan, onExportPdf }) {
           <section className="g loans-card">
             <h2>Historique <small>(emprunts terminés)</small></h2>
             <div className="table-scroll">
-              <table className="tb">
+              <table className="tb loans-table">
                 <thead>
                   <tr><th>Prêteuse → Emprunteuse</th><th>Initial</th><th>Remboursé</th><th>Restant</th><th>Statut</th><th>Soldé le</th></tr>
                 </thead>
@@ -167,7 +167,7 @@ export default function Loans({ onNewLoan, onExportPdf }) {
                         </td>
                         <td className="n">{eur(loan.initial)}</td>
                         <td className="n">{eur(loan.repaid)}</td>
-                        <td className="n" style={{ fontWeight: 800 }}>{eur(0)}</td>
+                        <td className="n loan-remaining">{eur(0)}</td>
                         <td><span className="badge" style={{ background: loanStatus.bg, color: loanStatus.fg }}>{loanStatus.label}</span></td>
                         <td>{loan.paidOn ? day(loan.paidOn) : '—'}</td>
                       </tr>
