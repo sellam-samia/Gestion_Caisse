@@ -1,33 +1,13 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import Icon from '../../components/Icon.jsx';
+import { api, euro } from '../../utils/api.js';
 import './Audit.css';
 
-/* Montants en centimes (entiers). Remplacer par le solde réel calculé depuis SQLite. */
-const THEORETICAL = 348200;
 const DENOMS = [20000, 10000, 5000, 2000, 1000, 500, 200, 100, 50];
-const INITIAL_COUNTS = {
-  20000: 0,
-  10000: 20,
-  5000: 14,
-  2000: 30,
-  1000: 12,
-  500: 4,
-  200: 11,
-  100: 0,
-  50: 0,
-};
-const INITIAL_HISTORY = [
-  { id: 4, date: '2026-12-01', theo: 312000, phys: 312000 },
-  { id: 3, date: '2026-11-01', theo: 294000, phys: 295500 },
-  { id: 2, date: '2026-10-01', theo: 270000, phys: 268000 },
-  { id: 1, date: '2026-09-01', theo: 241000, phys: 241000 },
-];
+const EMPTY_COUNTS = Object.fromEntries(DENOMS.map((denomination) => [denomination, 0]));
 
-const eur = (cents) => (cents < 0 ? '– ' : '')
-  + (Math.abs(cents) / 100).toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
-  + ' €';
-const signed = (cents) => (cents > 0 ? '+ ' : '') + eur(cents);
-const day = (isoDate) => isoDate.split('-').reverse().join('/');
+const signed = (cents) => (cents > 0 ? '+ ' : cents < 0 ? '– ' : '') + euro(Math.abs(cents));
+const day = (value) => (value ? value.slice(0, 10).split('-').reverse().join('/') : '—');
 const label = (denomination) => (
   denomination >= 500
     ? `Billet de ${denomination / 100} €`
@@ -42,14 +22,55 @@ const verdict = (gap) => (
       : { text: 'Manquant', bg: '#f7d9d2', fg: '#8d2616', msg: 'Montant manquant dans le coffre' }
 );
 
-export default function Audit({ theoretical = THEORETICAL }) {
-  const [counts, setCounts] = useState(INITIAL_COUNTS);
+function mapHistory(row) {
+  return {
+    id: row.id,
+    date: row.counted_at,
+    theo: row.theoretical_cents,
+    phys: row.physical_cents,
+    gap: row.gap_cents,
+    comment: row.comment,
+  };
+}
+
+export default function Audit() {
+  const [counts, setCounts] = useState(EMPTY_COUNTS);
+  const [theoretical, setTheoretical] = useState(null);
   const [comment, setComment] = useState('');
-  const [history, setHistory] = useState(INITIAL_HISTORY);
+  const [history, setHistory] = useState([]);
   const [saved, setSaved] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState('');
+
+  useEffect(() => {
+    let active = true;
+    const load = async () => {
+      try {
+        const [preview, rows] = await Promise.all([
+          api('/api/inventory/preview', {
+            method: 'POST',
+            body: JSON.stringify({ physicalCents: 0 }),
+          }),
+          api('/api/inventory'),
+        ]);
+        if (active) {
+          setTheoretical(preview.theoretical_cents);
+          setHistory(rows.map(mapHistory));
+          setError('');
+        }
+      } catch (loadError) {
+        if (active) setError(loadError.message);
+      } finally {
+        if (active) setLoading(false);
+      }
+    };
+    load();
+    return () => { active = false; };
+  }, []);
 
   const total = DENOMS.reduce((sum, denomination) => sum + denomination * counts[denomination], 0);
-  const gap = total - theoretical;
+  const gap = theoretical === null ? 0 : total - theoretical;
   const currentVerdict = verdict(gap);
 
   const setCount = (denomination, count) => {
@@ -60,14 +81,24 @@ export default function Audit({ theoretical = THEORETICAL }) {
     }));
   };
 
-  const save = () => {
-    const today = new Date().toISOString().slice(0, 10);
-    setHistory((current) => [
-      { id: Date.now(), date: today, theo: theoretical, phys: total, comment: comment.trim() },
-      ...current,
-    ]);
-    setComment('');
-    setSaved(true);
+  const save = async () => {
+    if (saving || theoretical === null) return;
+    setSaving(true);
+    setError('');
+    try {
+      const entry = await api('/api/inventory', {
+        method: 'POST',
+        body: JSON.stringify({ physicalCents: total, comment: comment.trim() }),
+      });
+      setTheoretical(entry.theoretical_cents);
+      setHistory((current) => [mapHistory(entry), ...current]);
+      setComment('');
+      setSaved(true);
+    } catch (saveError) {
+      setError(saveError.message);
+    } finally {
+      setSaving(false);
+    }
   };
 
   return (
@@ -79,107 +110,117 @@ export default function Audit({ theoretical = THEORETICAL }) {
         </div>
       </header>
 
-      <div className="audit-layout">
-        <section className="g audit-form">
-          <div>
-            <div className="lbl">Solde théorique</div>
-            <div className="amount audit-theory">{eur(theoretical)}</div>
-          </div>
+      {error && <div className="app-error" role="alert">{error}</div>}
+      {loading && <p role="status">Chargement du solde et de l’historique…</p>}
 
-          <div>
-            <div className="lbl">Calculatrice de billets et pièces</div>
-            <div className="denoms">
-              {DENOMS.map((denomination) => (
-                <div className="denom" key={denomination}>
-                  <span className="denom-name">{label(denomination)}</span>
-                  <button
-                    className="btn icon"
-                    type="button"
-                    aria-label={`Retirer un ${label(denomination)}`}
-                    onClick={() => setCount(denomination, counts[denomination] - 1)}
-                  >
-                    <Icon name="minus" size={18} stroke={2.4} />
-                  </button>
-                  <input
-                    className="denom-count"
-                    type="number"
-                    min="0"
-                    inputMode="numeric"
-                    aria-label={`Nombre : ${label(denomination)}`}
-                    value={counts[denomination]}
-                    onChange={(event) => setCount(denomination, event.target.valueAsNumber)}
-                  />
-                  <button
-                    className="btn icon"
-                    type="button"
-                    aria-label={`Ajouter un ${label(denomination)}`}
-                    onClick={() => setCount(denomination, counts[denomination] + 1)}
-                  >
-                    <Icon name="plus" size={18} stroke={2.4} />
-                  </button>
-                  <span className="amount denom-sub">{eur(denomination * counts[denomination])}</span>
-                </div>
-              ))}
+      {!loading && theoretical !== null && (
+        <div className="audit-layout">
+          <section className="g audit-form">
+            <div>
+              <div className="lbl">Solde théorique</div>
+              <div className="amount audit-theory">{euro(theoretical)}</div>
             </div>
-          </div>
 
-          <div>
-            <div className="lbl">Montant physique compté</div>
-            <span className="amount audit-total">{eur(total)}</span>
-          </div>
+            <div>
+              <div className="lbl">Calculatrice de billets et pièces</div>
+              <div className="denoms">
+                {DENOMS.map((denomination) => (
+                  <div className="denom" key={denomination}>
+                    <span className="denom-name">{label(denomination)}</span>
+                    <button
+                      className="btn icon"
+                      type="button"
+                      aria-label={`Retirer un ${label(denomination)}`}
+                      onClick={() => setCount(denomination, counts[denomination] - 1)}
+                    >
+                      <Icon name="minus" size={18} stroke={2.4} />
+                    </button>
+                    <input
+                      className="denom-count"
+                      type="number"
+                      min="0"
+                      max="9999"
+                      inputMode="numeric"
+                      aria-label={`Nombre : ${label(denomination)}`}
+                      value={counts[denomination]}
+                      onChange={(event) => setCount(denomination, event.target.valueAsNumber)}
+                    />
+                    <button
+                      className="btn icon"
+                      type="button"
+                      aria-label={`Ajouter un ${label(denomination)}`}
+                      onClick={() => setCount(denomination, counts[denomination] + 1)}
+                    >
+                      <Icon name="plus" size={18} stroke={2.4} />
+                    </button>
+                    <span className="amount denom-sub">{euro(denomination * counts[denomination])}</span>
+                  </div>
+                ))}
+              </div>
+            </div>
 
-          <div className="audit-gap" style={{ background: currentVerdict.bg, color: currentVerdict.fg }} role="status">
-            <div className="lbl">Écart (physique – théorique)</div>
-            <div className="amount audit-gap-value">{signed(gap)}</div>
-            <div className="audit-gap-msg">{currentVerdict.msg}</div>
-          </div>
+            <div>
+              <div className="lbl">Montant physique compté</div>
+              <span className="amount audit-total">{euro(total)}</span>
+            </div>
 
-          <label className="field">
-            <span className="lbl">Commentaire (facultatif)</span>
-            <input
-              className="in"
-              placeholder="Ex. Comptage après la prière du vendredi"
-              value={comment}
-              onChange={(event) => setComment(event.target.value)}
-            />
-          </label>
+            <div className="audit-gap" style={{ background: currentVerdict.bg, color: currentVerdict.fg }} role="status">
+              <div className="lbl">Écart (physique – théorique)</div>
+              <div className="amount audit-gap-value">{signed(gap)}</div>
+              <div className="audit-gap-msg">{currentVerdict.msg}</div>
+            </div>
 
-          <button className="btn primary tall" type="button" onClick={save}>Enregistrer dans l’historique</button>
-          {saved && <div className="audit-saved" role="status">Vérification enregistrée.</div>}
-        </section>
+            <label className="field">
+              <span className="lbl">Commentaire (facultatif)</span>
+              <input
+                className="in"
+                maxLength="500"
+                placeholder="Ex. Comptage après la prière du vendredi"
+                value={comment}
+                onChange={(event) => { setComment(event.target.value); setSaved(false); }}
+              />
+            </label>
 
-        <section className="g audit-history">
-          <h2>Historique des vérifications</h2>
-          <div className="table-scroll">
-            <table className="tb">
-              <thead>
-                <tr><th>Date</th><th>Théorique</th><th>Physique</th><th>Écart</th><th>Résultat</th></tr>
-              </thead>
-              <tbody>
-                {history.map((entry) => {
-                  const entryGap = entry.phys - entry.theo;
-                  const entryVerdict = verdict(entryGap);
-                  return (
-                    <tr key={entry.id} title={entry.comment || undefined}>
-                      <td>{day(entry.date)}</td>
-                      <td className="n">{eur(entry.theo)}</td>
-                      <td className="n">{eur(entry.phys)}</td>
-                      <td className="n" style={{ fontWeight: 800, color: entryGap < 0 ? 'var(--neg)' : undefined }}>
-                        {signed(entryGap)}
-                      </td>
-                      <td>
-                        <span className="badge" style={{ background: entryVerdict.bg, color: entryVerdict.fg }}>
-                          {entryVerdict.text}
-                        </span>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-        </section>
-      </div>
+            <button className="btn primary tall" type="button" onClick={save} disabled={saving}>
+              {saving ? 'Enregistrement…' : 'Enregistrer dans l’historique'}
+            </button>
+            {saved && <div className="audit-saved" role="status">Vérification enregistrée dans la base.</div>}
+          </section>
+
+          <section className="g audit-history">
+            <h2>Historique des vérifications</h2>
+            <div className="table-scroll">
+              <table className="tb">
+                <thead>
+                  <tr><th>Date</th><th>Théorique</th><th>Physique</th><th>Écart</th><th>Résultat</th></tr>
+                </thead>
+                <tbody>
+                  {history.map((entry) => {
+                    const entryGap = entry.gap ?? entry.phys - entry.theo;
+                    const entryVerdict = verdict(entryGap);
+                    return (
+                      <tr key={entry.id} title={entry.comment || undefined}>
+                        <td>{day(entry.date)}</td>
+                        <td className="n">{euro(entry.theo)}</td>
+                        <td className="n">{euro(entry.phys)}</td>
+                        <td className="n" style={{ fontWeight: 800, color: entryGap < 0 ? 'var(--neg)' : undefined }}>
+                          {signed(entryGap)}
+                        </td>
+                        <td>
+                          <span className="badge" style={{ background: entryVerdict.bg, color: entryVerdict.fg }}>
+                            {entryVerdict.text}
+                          </span>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                  {history.length === 0 && <tr><td colSpan={5} className="empty">Aucune vérification enregistrée.</td></tr>}
+                </tbody>
+              </table>
+            </div>
+          </section>
+        </div>
+      )}
     </>
   );
 }
