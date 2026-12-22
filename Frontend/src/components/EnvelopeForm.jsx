@@ -23,16 +23,18 @@ export default function EnvelopeForm({ envelope = null, onClose, onSave }) {
   const [color, setColor] = useState(envelope?.color ?? COLORS[0]);
   const [icon, setIcon] = useState(envelope?.icon ?? ICONS[0]);
   const [tried, setTried] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState('');
   const nameRef = useRef(null);
 
   useEffect(() => {
     nameRef.current?.focus();
     const onKeyDown = (event) => {
-      if (event.key === 'Escape') onClose?.();
+      if (event.key === 'Escape' && !saving) onClose?.();
     };
     document.addEventListener('keydown', onKeyDown);
     return () => document.removeEventListener('keydown', onKeyDown);
-  }, [onClose]);
+  }, [onClose, saving]);
 
   const targetCents = toCents(target);
   const initialCents = toCents(initial);
@@ -46,19 +48,27 @@ export default function EnvelopeForm({ envelope = null, onClose, onSave }) {
   const valid = !Object.values(errors).some(Boolean);
   const errorFor = (field) => tried && errors[field];
 
-  const submit = (event) => {
+  const submit = async (event) => {
     event.preventDefault();
     setTried(true);
-    if (!valid) return;
-    onSave?.({
-      name: name.trim(),
-      description: description.trim(),
-      color,
-      icon,
-      target: targetCents,
-      initial: editing ? undefined : initialCents,
-      alertBelow: alertCents,
-    });
+    if (!valid || saving) return;
+    setSaving(true);
+    setSaveError('');
+    try {
+      await onSave?.({
+        name: name.trim(),
+        description: description.trim(),
+        color,
+        icon,
+        target: targetCents,
+        initial: editing ? undefined : initialCents,
+        alertBelow: alertBelow.trim() ? alertCents : null,
+      });
+    } catch (error) {
+      setSaveError(error.message);
+    } finally {
+      setSaving(false);
+    }
   };
 
   const formatMoney = (setter) => (event) => {
@@ -67,14 +77,14 @@ export default function EnvelopeForm({ envelope = null, onClose, onSave }) {
   };
 
   return (
-    <div className="ef-scrim" onMouseDown={(event) => event.target === event.currentTarget && onClose?.()}>
+    <div className="ef-scrim" onMouseDown={(event) => event.target === event.currentTarget && !saving && onClose?.()}>
       <form className="ef-modal" role="dialog" aria-modal="true" aria-labelledby="ef-title" onSubmit={submit} noValidate>
         <div className="ef-head">
           <div>
             <h2 id="ef-title">{editing ? 'Modifier l’enveloppe' : 'Nouvelle enveloppe'}</h2>
             <p>Le solde initial ne peut pas être modifié après la création.</p>
           </div>
-          <button type="button" className="btn ef-close" aria-label="Fermer" onClick={onClose}>
+          <button type="button" className="btn ef-close" aria-label="Fermer" onClick={onClose} disabled={saving}>
             <Icon name="plus" size={20} stroke={2.2} />
           </button>
         </div>
@@ -192,9 +202,13 @@ export default function EnvelopeForm({ envelope = null, onClose, onSave }) {
             </p>
           </div>
 
+          {saveError && <p className="field-error" role="alert">{saveError}</p>}
+
           <div className="ef-actions">
-            <button type="button" className="btn" onClick={onClose}>Annuler</button>
-            <button type="submit" className="btn primary">Enregistrer l’enveloppe</button>
+            <button type="button" className="btn" onClick={onClose} disabled={saving}>Annuler</button>
+            <button type="submit" className="btn primary" disabled={saving}>
+              {saving ? 'Enregistrement…' : 'Enregistrer l’enveloppe'}
+            </button>
           </div>
         </div>
       </form>

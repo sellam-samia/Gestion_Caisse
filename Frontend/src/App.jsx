@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import Sidebar from './components/Sidebar.jsx';
 import Dashboard from './pages/dashboard/dashboard.jsx';
 import Journal from './pages/journal/Journal.jsx';
@@ -12,107 +12,356 @@ import EnvelopeDetail from './pages/envelope/EnvelopeDetail.jsx';
 import EnvelopeForm from './components/EnvelopeForm.jsx';
 import Archived from './components/Archived.jsx';
 import OperationModal from './components/OperationModal.jsx';
-import { toCard } from './utils/envelope.js';
-import { envelopes as initialEnvelopes, initialArchived, totals } from './data.js';
+import { api, apiHref, euro } from './utils/api.js';
 
 const PAGES = ['dash', 'journal', 'loans', 'backup', 'reports', 'audit', 'guide', 'settings', 'envelope', 'archived'];
-
-// Transforme du texte comme "1 840,00 €" ou "– 150,00 €" en vrai nombre (1840 ou -150)
-const toNumber = (v) => {
-  if (typeof v === 'number') return v;
-  const clean = String(v ?? '')
-    .replace(/[−–—]/g, '-')
-    .replace(/[^\d,.-]/g, '')
-    .replace(',', '.');
-  return parseFloat(clean) || 0;
+const COLOR_MAP = {
+  green: '#2f6f6a', blue: '#2f5d8a', orange: '#b5562f', purple: '#7b4a6b',
+  red: '#a8325e', teal: '#2f6f6a', gray: '#8a8178',
 };
+const ICON_MAP = { zap: 'bolt', users: 'user', broom: 'home', moon: 'star' };
+const VALID_ICONS = new Set(['user', 'bolt', 'hammer', 'star', 'heart', 'home']);
+
+const localMonth = () => {
+  const now = new Date();
+  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+};
+
+function monthPeriod(month) {
+  const [year, value] = month.split('-').map(Number);
+  const lastDay = new Date(Date.UTC(year, value, 0)).getUTCDate();
+  return {
+    start: `${year}-${String(value).padStart(2, '0')}-01`,
+    end: `${year}-${String(value).padStart(2, '0')}-${String(lastDay).padStart(2, '0')}`,
+  };
+}
+
+function shiftMonth(month, offset) {
+  const [year, value] = month.split('-').map(Number);
+  const date = new Date(Date.UTC(year, value - 1 + offset, 1));
+  return `${date.getUTCFullYear()}-${String(date.getUTCMonth() + 1).padStart(2, '0')}`;
+}
+
+function mapEnvelope(envelope) {
+  const balanceCents = envelope.balanceCents ?? 0;
+  const targetCents = envelope.targetCents ?? 0;
+  const badge = balanceCents < 0
+    ? { text: 'Solde négatif', kind: 'neg' }
+    : envelope.lowBalance
+      ? { text: 'Seuil bas', kind: 'low' }
+      : envelope.activeLoans > 0
+        ? { text: 'Prêt en cours', kind: 'loan' }
+        : undefined;
+  const icon = ICON_MAP[envelope.icon] ?? envelope.icon;
+
+  return {
+    ...envelope,
+    color: COLOR_MAP[envelope.color] ?? (envelope.color?.startsWith('#') ? envelope.color : '#7a5130'),
+    icon: VALID_ICONS.has(icon) ? icon : 'home',
+    balance: euro(balanceCents),
+    negative: balanceCents < 0,
+    target: euro(targetCents),
+    pct: targetCents > 0 ? Math.max(0, Math.min(100, Math.round((balanceCents / targetCents) * 100))) : 0,
+    up: euro(envelope.totalInCents ?? 0),
+    down: euro(envelope.totalOutCents ?? 0),
+    alertBelow: envelope.alertThresholdCents,
+    initial: envelope.initialCents,
+    badge,
+    extra: envelope.lowBalance && envelope.alertThresholdCents != null
+      ? `alerte sous ${euro(envelope.alertThresholdCents)}`
+      : envelope.activeLoans > 0
+        ? `emprunts en cours : ${envelope.activeLoans}`
+        : undefined,
+  };
+}
+
+function mapArchivedEnvelope(envelope) {
+  return {
+    ...mapEnvelope(envelope),
+    archivedOn: envelope.archivedAt?.slice(0, 10) ?? '',
+    ops: '—',
+  };
+}
+
+function mapMovement(row, envelopeId) {
+  let type;
+  if (row.type === 'IN') type = 'entree';
+  else if (row.type === 'OUT') type = 'sortie';
+  else if (row.type === 'TRANSFER') type = row.to_envelope_id === envelopeId ? 'permutation_recue' : 'permutation_emise';
+  else if (row.type === 'LOAN') type = row.to_envelope_id === envelopeId ? 'emprunt_recu' : 'pret_emis';
+  else type = row.to_envelope_id === envelopeId ? 'remboursement_recu' : 'remboursement_emis';
+
+  return {
+    id: row.id,
+    date: row.op_date,
+    type,
+    reason: row.reason ?? '',
+    ref: row.reference ?? '—',
+    amount: row.amount_cents,
+  };
+}
 
 export default function App() {
   const [page, setPage] = useState('dash');
-  const [envelopes, setEnvelopes] = useState(initialEnvelopes);
-  const [archived, setArchived] = useState(initialArchived);
+  const [month, setMonth] = useState(localMonth);
+  const [dashboard, setDashboard] = useState(null);
+  const [archived, setArchived] = useState([]);
+  const [structureName, setStructureName] = useState('');
   const [selectedEnvelope, setSelectedEnvelope] = useState(null);
+  const [envelopeDetails, setEnvelopeDetails] = useState(null);
+  const [detailLoading, setDetailLoading] = useState(false);
   const [envelopeForm, setEnvelopeForm] = useState({ open: false, envelope: null });
   const [modal, setModal] = useState({ open: false, type: 'entree' });
   const [operationEnvelopeId, setOperationEnvelopeId] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+
+  const period = useMemo(() => monthPeriod(month), [month]);
+  const periodLabel = useMemo(
+    () => new Intl.DateTimeFormat('fr-FR', { month: 'long', year: 'numeric', timeZone: 'UTC' })
+      .format(new Date(`${month}-01T12:00:00Z`)),
+    [month],
+  );
+  const dashboardMatchesPeriod = dashboard?.period?.start === period.start && dashboard?.period?.end === period.end;
+
+  const fetchDashboardData = useCallback(async () => {
+    const query = new URLSearchParams(period).toString();
+    return Promise.all([
+      api(`/api/dashboard?${query}`),
+      api('/api/envelopes?archived=1'),
+      api('/api/settings'),
+    ]);
+  }, [period]);
+
+  const applyDashboardData = ([data, archivedRows, settings]) => {
+    const activeEnvelopes = data.envelopes.map(mapEnvelope);
+    setDashboard({ ...data, envelopes: activeEnvelopes });
+    setArchived(archivedRows.map(mapArchivedEnvelope));
+    setStructureName(settings.structure_name ?? '');
+    setSelectedEnvelope((current) => current
+      ? activeEnvelopes.find((envelope) => envelope.id === current.id) ?? current
+      : current);
+  };
+
+  const loadDashboard = useCallback(async () => {
+    try {
+      applyDashboardData(await fetchDashboardData());
+      setError('');
+    } catch (loadError) {
+      setError(loadError.message);
+    } finally {
+      setLoading(false);
+    }
+  }, [fetchDashboardData]);
+
+  useEffect(() => {
+    let active = true;
+    const loadInitialDashboard = async () => {
+      try {
+        const data = await fetchDashboardData();
+        if (active) {
+          applyDashboardData(data);
+          setError('');
+        }
+      } catch (loadError) {
+        if (active) setError(loadError.message);
+      } finally {
+        if (active) setLoading(false);
+      }
+    };
+    loadInitialDashboard();
+    return () => { active = false; };
+  }, [fetchDashboardData]);
+
+  const loadEnvelopeDetails = async (id) => {
+    setDetailLoading(true);
+    setEnvelopeDetails(null);
+    setError('');
+    try {
+      const query = new URLSearchParams({ envelope_id: String(id), pageSize: '100' }).toString();
+      const [envelope, journal] = await Promise.all([
+        api(`/api/envelopes/${id}`),
+        api(`/api/journal?${query}`),
+      ]);
+      setEnvelopeDetails({
+        ...envelope,
+        initial: envelope.initialCents,
+        alertBelow: envelope.alertThresholdCents,
+        movements: journal.items.map((row) => mapMovement(row, id)),
+        loans: [
+          ...envelope.borrowed.map((loan) => ({
+            dir: 'borrowed', other: loan.otherEnvelopeName,
+            remaining: loan.remainingCents, initial: loan.initialCents,
+          })),
+          ...envelope.lent.map((loan) => ({
+            dir: 'lent', other: loan.otherEnvelopeName,
+            remaining: loan.remainingCents, initial: loan.initialCents,
+          })),
+        ],
+      });
+    } catch (loadError) {
+      setError(loadError.message);
+    } finally {
+      setDetailLoading(false);
+    }
+  };
+
+  const refreshAfterChange = async () => {
+    await loadDashboard();
+    if (page === 'envelope' && selectedEnvelope) {
+      await loadEnvelopeDetails(selectedEnvelope.id);
+    }
+  };
 
   const openOperation = (type = 'entree', envelope = null) => {
-    setOperationEnvelopeId(envelope?.id ?? envelopes[0]?.id ?? '');
+    setOperationEnvelopeId(envelope?.id ?? dashboard?.envelopes[0]?.id ?? '');
     setModal({ open: true, type });
   };
   const openEnvelope = (envelope) => {
     setSelectedEnvelope(envelope);
     setPage('envelope');
+    loadEnvelopeDetails(envelope.id);
   };
   const openEnvelopeForm = (envelope = null) => setEnvelopeForm({ open: true, envelope });
-  const saveEnvelope = (form) => {
+
+  const saveEnvelope = async (form) => {
+    const body = {
+      name: form.name,
+      description: form.description,
+      color: form.color,
+      icon: form.icon,
+      targetCents: form.target,
+      alertThresholdCents: form.alertBelow,
+    };
     if (envelopeForm.envelope) {
-      const updated = toCard(form, envelopeForm.envelope);
-      setEnvelopes((current) => current.map((item) => item.id === updated.id ? updated : item));
-      setSelectedEnvelope((current) => current?.id === updated.id ? updated : current);
+      await api(`/api/envelopes/${envelopeForm.envelope.id}`, {
+        method: 'PATCH',
+        body: JSON.stringify(body),
+      });
     } else {
-      setEnvelopes((current) => [...current, toCard(form)]);
+      await api('/api/envelopes', {
+        method: 'POST',
+        body: JSON.stringify({ ...body, initialCents: form.initial }),
+      });
     }
     setEnvelopeForm({ open: false, envelope: null });
-  };
-  const archiveEnvelope = (envelope, ops = 0) => {
-    if (!window.confirm(`Archiver « ${envelope.name} » ?\nElle sera masquée du tableau de bord, son historique et son solde seront conservés.`)) return;
-    setEnvelopes((current) => current.filter((item) => item.id !== envelope.id));
-    setArchived((current) => [
-      { ...envelope, archivedOn: new Date().toISOString().slice(0, 10), ops },
-      ...current,
-    ]);
-    setSelectedEnvelope(null);
-    setPage('archived');
-  };
-  const reactivateEnvelope = (envelope) => {
-    const activeEnvelope = { ...envelope };
-    delete activeEnvelope.archivedOn;
-    delete activeEnvelope.ops;
-    setArchived((current) => current.filter((item) => item.id !== envelope.id));
-    setEnvelopes((current) => [...current, activeEnvelope]);
+    refreshAfterChange();
   };
 
-  const envelopeOptions = envelopes.map((e) => ({
-    id: e.id,
-    name: e.name,
-    balance: toNumber(e.balance),   // <- c'est cette ligne qui supprime les NaN
+  const archiveEnvelope = async (envelope) => {
+    if (!window.confirm(`Archiver « ${envelope.name} » ?\nSon historique et son solde seront conservés.`)) return;
+    try {
+      await api(`/api/envelopes/${envelope.id}/archive`, { method: 'POST' });
+      setSelectedEnvelope(null);
+      setEnvelopeDetails(null);
+      setPage('archived');
+      await loadDashboard();
+    } catch (actionError) {
+      setError(actionError.message);
+    }
+  };
+
+  const reactivateEnvelope = async (envelope) => {
+    try {
+      await api(`/api/envelopes/${envelope.id}/unarchive`, { method: 'POST' });
+      await loadDashboard();
+      setPage('dash');
+    } catch (actionError) {
+      setError(actionError.message);
+    }
+  };
+
+  const saveOperation = async (operation) => {
+    const isIncome = operation.type === 'entree';
+    await api(`/api/operations/${isIncome ? 'income' : 'expense'}`, {
+      method: 'POST',
+      body: JSON.stringify({
+        envelopeId: Number(operation.envelopeId),
+        amountCents: Math.round(operation.amount * 100),
+        opDate: operation.date,
+        reason: operation.reason,
+        reference: operation.ref,
+      }),
+    });
+    setModal((current) => ({ ...current, open: false }));
+    refreshAfterChange();
+  };
+
+  const envelopeOptions = (dashboard?.envelopes ?? []).map((envelope) => ({
+    id: envelope.id,
+    name: envelope.name,
+    balance: (envelope.balanceCents ?? 0) / 100,
   }));
-  const totalBalance = toNumber(totals.balance);
+  const totalBalance = (dashboard?.totalBalanceCents ?? 0) / 100;
+
+  if (loading) {
+    return <main className="app-loading" role="status">Connexion au backend et chargement des données…</main>;
+  }
 
   return (
     <div className="app">
-      <Sidebar active={['envelope', 'archived'].includes(page) ? 'dash' : page} onNavigate={setPage} />
+      <Sidebar
+        active={['envelope', 'archived'].includes(page) ? 'dash' : page}
+        onNavigate={setPage}
+        structureName={structureName}
+        connected={Boolean(dashboard)}
+      />
 
       <main className="main">
-        {page === 'dash' && (
-          <Dashboard
-            envelopes={envelopes}
-            archivedCount={archived.length}
-            onEntry={() => openOperation('entree')}
-            onExit={() => openOperation('sortie')}
-            onNewEnvelope={() => openEnvelopeForm()}
-            onOpenEnvelope={openEnvelope}
-            onArchived={() => setPage('archived')}
-          />
+        {error && (
+          <div className="app-error" role="alert">
+            <span>{error}</span>
+            <button type="button" className="link" onClick={() => loadDashboard()}>Réessayer</button>
+          </div>
+        )}
+        {page === 'dash' && dashboardMatchesPeriod && (
+          <>
+            <Dashboard
+              envelopes={dashboard.envelopes}
+              archivedCount={dashboard.archivedCount}
+              totalBalance={euro(dashboard.totalBalanceCents)}
+              periodTotals={{
+                income: euro(dashboard.totalInCents),
+                expense: euro(dashboard.totalOutCents),
+                incomeCount: dashboard.incomeCount,
+                expenseCount: dashboard.expenseCount,
+              }}
+              period={dashboard.period}
+              periodLabel={periodLabel}
+              onPeriodChange={(offset) => setMonth((current) => shiftMonth(current, offset))}
+              onEntry={() => openOperation('entree')}
+              onExit={() => openOperation('sortie')}
+              onSwap={() => setPage('loans')}
+              onNewEnvelope={() => openEnvelopeForm()}
+              onOpenEnvelope={openEnvelope}
+              onArchived={() => setPage('archived')}
+            />
+          </>
+        )}
+        {page === 'dash' && !dashboardMatchesPeriod && !error && (
+          <p role="status">Chargement du tableau de bord…</p>
         )}
         {page === 'envelope' && selectedEnvelope && (
-          <EnvelopeDetail
-            envelope={selectedEnvelope}
-            onBack={() => setPage('dash')}
-            onEntry={(envelope) => openOperation('entree', envelope)}
-            onExit={(envelope) => openOperation('sortie', envelope)}
-            onEdit={openEnvelopeForm}
-            onArchive={archiveEnvelope}
-            onOpenJournal={() => setPage('journal')}
-            onOpenLoans={() => setPage('loans')}
-            onEditMovement={() => window.alert('La modification d’une opération sera disponible prochainement.')}
-          />
+          detailLoading ? (
+            <p role="status">Chargement de l’enveloppe…</p>
+          ) : envelopeDetails && (
+            <EnvelopeDetail
+              envelope={selectedEnvelope}
+              details={envelopeDetails}
+              onBack={() => setPage('dash')}
+              onEntry={(envelope) => openOperation('entree', envelope)}
+              onExit={(envelope) => openOperation('sortie', envelope)}
+              onEdit={openEnvelopeForm}
+              onArchive={archiveEnvelope}
+              onOpenJournal={() => setPage('journal')}
+              onOpenLoans={() => setPage('loans')}
+            />
+          )
         )}
         {page === 'archived' && (
           <Archived
             archived={archived}
-            totalBalance={totals.balance}
+            totalBalance={euro(dashboard?.totalBalanceCents ?? 0)}
             onBack={() => setPage('dash')}
             onReactivate={reactivateEnvelope}
             onOpenHistory={() => setPage('journal')}
@@ -121,8 +370,8 @@ export default function App() {
         {page === 'journal' && <Journal onOperation={openOperation} />}
         {page === 'loans' && (
           <Loans
-            onNewLoan={() => window.alert('Le formulaire de nouvel emprunt sera disponible prochainement.')}
-            onExportPdf={() => window.alert('L’export PDF sera disponible prochainement.')}
+            onDataChange={refreshAfterChange}
+            onExportPdf={() => window.open(apiHref('/api/reports/loans'), '_blank', 'noopener')}
           />
         )}
         {page === 'audit' && <Audit />}
@@ -130,7 +379,6 @@ export default function App() {
         {page === 'backup' && <Sauvegarde />}
         {page === 'guide' && <Guide onNavigate={setPage} />}
         {page === 'settings' && <Parametres onLock={() => {}} />}
-
         {!PAGES.includes(page) && (
           <div className="g placeholder">
             <h1>À venir</h1>
@@ -144,8 +392,8 @@ export default function App() {
         open={modal.open}
         type={modal.type}
         initialEnvelopeId={operationEnvelopeId}
-        onClose={() => setModal((m) => ({ ...m, open: false }))}
-        onSave={(operation) => console.log('Opération :', operation)}
+        onClose={() => setModal((current) => ({ ...current, open: false }))}
+        onSave={saveOperation}
         envelopes={envelopeOptions}
         totalBalance={totalBalance}
       />

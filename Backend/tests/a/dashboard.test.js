@@ -13,6 +13,7 @@ const DEC = { start: '2026-12-01', end: '2026-12-31' };
 test('getPeriodTotals : decembre 2026 (hors mouvements entre enveloppes)', () => {
   const t = okData(dash.getPeriodTotals(DEC));
   assert.deepEqual([t.totalInCents, t.totalOutCents], [425000, 278000]);
+  assert.deepEqual([t.incomeCount, t.expenseCount], [6, 6]);
   assert.deepEqual(t.period, DEC);
 });
 

@@ -56,13 +56,15 @@ export default function OperationModal({
   const [motif, setMotif] = useState("");
   const [reference, setReference] = useState("");
   const [fichier, setFichier] = useState("");
+  const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState("");
 
   useEffect(() => {
     if (!open) return;
-    const onKey = (e) => e.key === "Escape" && onClose?.();
+    const onKey = (e) => e.key === "Escape" && !saving && onClose?.();
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [open, onClose]);
+  }, [open, onClose, saving]);
 
   const enveloppe = envelopes.find((e) => String(e.id) === String(envelopeId));
   const soldeEnv = enveloppe?.balance ?? 0;
@@ -83,35 +85,47 @@ export default function OperationModal({
 
   if (!open) return null;
 
-  const enregistrer = () => {
-    if (!valide) return;
+  const enregistrer = async () => {
+    if (!valide || saving) return;
+    if (fichier) {
+      setSaveError("L’enregistrement des justificatifs n’est pas encore relié. Retirez le fichier pour enregistrer l’opération sans pièce jointe.");
+      return;
+    }
     if (insuffisant && !allowNegative) {
       onInsufficient?.({ enveloppe, montant: valeur });
       return;
     }
-    onSave?.({
-      type: mode,
-      envelopeId,
-      amount: valeur,
-      date,
-      reason: motif.trim(),
-      ref: reference.trim(),
-      fileName: fichier,
-    });
-    onClose?.();
+    setSaving(true);
+    setSaveError("");
+    try {
+      await onSave?.({
+        type: mode,
+        envelopeId,
+        amount: valeur,
+        date,
+        reason: motif.trim(),
+        ref: reference.trim(),
+        fileName: fichier,
+      });
+      onClose?.();
+    } catch (error) {
+      setSaveError(error.message);
+    } finally {
+      setSaving(false);
+    }
   };
 
   return (
-    <div className="om-overlay" onMouseDown={(e) => e.target === e.currentTarget && onClose?.()}>
+    <div className="om-overlay" onMouseDown={(e) => e.target === e.currentTarget && !saving && onClose?.()}>
       <div className="om-card" role="dialog" aria-modal="true" aria-labelledby="om-title">
         <div className="om-head">
           <h2 id="om-title">Nouvelle opération</h2>
-          <button className="om-close" type="button" aria-label="Fermer" onClick={onClose}>×</button>
+          <button className="om-close" type="button" aria-label="Fermer" onClick={onClose} disabled={saving}>×</button>
         </div>
 
         <div className={`om-seg ${mode}`}>
-          <button type="button" className={mode === "entree" ? "on" : ""} onClick={() => setMode("entree")}>Entrée</button>
-          <button type="button" className={mode === "sortie" ? "on" : ""} onClick={() => setMode("sortie")}>Sortie</button>
+          <button type="button" className={mode === "entree" ? "on" : ""} onClick={() => { setMode("entree"); setSaveError(""); }}>Entrée</button>
+          <button type="button" className={mode === "sortie" ? "on" : ""} onClick={() => { setMode("sortie"); setSaveError(""); }}>Sortie</button>
         </div>
 
         <label className="om-field">
@@ -148,6 +162,7 @@ export default function OperationModal({
             </span>
           </div>
         )}
+        {saveError && <div className="om-warn" role="alert">{saveError}</div>}
 
         <div className="om-field">
           <span className="lbl">Motifs fréquents</span>
@@ -174,12 +189,17 @@ export default function OperationModal({
           <div className="om-filerow">
             <label className="btn om-file">
               <IconTrombone />Joindre une photo ou un scan
-              <input type="file" accept="image/*,.pdf" hidden onChange={(e) => setFichier(e.target.files[0]?.name ?? "")} />
+              <input key={fichier} type="file" accept="image/*,.pdf" hidden onChange={(e) => { setFichier(e.target.files[0]?.name ?? ""); setSaveError(""); }} />
             </label>
-            {fichier && <span className="om-note">{fichier} (copié dans l'application)</span>}
+            {fichier && (
+              <span className="om-note">
+                {fichier} · non enregistré
+                <button className="link" type="button" onClick={() => { setFichier(""); setSaveError(""); }}>Retirer</button>
+              </span>
+            )}
           </div>
           {!fichier && (
-            <p className="om-note">Aucun fichier. Le fichier choisi est copié dans le dossier de l'application.</p>
+            <p className="om-note">Aucun justificatif. L’envoi des fichiers sera disponible prochainement.</p>
           )}
         </div>
 
@@ -203,9 +223,9 @@ export default function OperationModal({
           )}
 
          <div className="om-actions">
-         <button className="btn" type="button" onClick={onClose}>Annuler</button>
-         <button className={`btn primary om-save ${mode}`} type="button" onClick={enregistrer} disabled={!valide}>
-         {mode === "entree" ? "Enregistrer l'entrée" : "Enregistrer la sortie"}
+         <button className="btn" type="button" onClick={onClose} disabled={saving}>Annuler</button>
+         <button className={`btn primary om-save ${mode}`} type="button" onClick={enregistrer} disabled={!valide || saving}>
+         {saving ? "Enregistrement…" : mode === "entree" ? "Enregistrer l'entrée" : "Enregistrer la sortie"}
          </button>
         </div>
       </div>

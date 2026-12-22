@@ -1,5 +1,23 @@
 # React + Vite
 
+## Démarrage local de l’application
+
+L’interface lit et enregistre les données avec l’API du backend. Démarrez les deux serveurs dans deux terminaux distincts depuis la racine du dépôt :
+
+```powershell
+cd .\Backend
+npm install
+npm run dev
+```
+
+```powershell
+cd .\Frontend
+npm install
+npm run dev
+```
+
+En développement, Vite transmet les appels `/api` à `http://localhost:3000`. Le backend crée ou utilise sa base SQLite dans `Backend\database\caisse.db`; ne lancez pas `db:reset` si vous souhaitez conserver les données existantes.
+
 This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
 
 Currently, two official plugins are available:
