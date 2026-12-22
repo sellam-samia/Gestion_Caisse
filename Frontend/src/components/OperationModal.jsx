@@ -46,7 +46,6 @@ export default function OperationModal({
   initialEnvelopeId,
   totalBalance = 0,
   motifs = MOTIFS_PAR_DEFAUT,
-  allowNegative = true,
   onInsufficient,
 }) {
   const [mode, setMode] = useState(type);
@@ -91,8 +90,22 @@ export default function OperationModal({
       setSaveError("L’enregistrement des justificatifs n’est pas encore relié. Retirez le fichier pour enregistrer l’opération sans pièce jointe.");
       return;
     }
-    if (insuffisant && !allowNegative) {
-      onInsufficient?.({ enveloppe, montant: valeur });
+    if (insuffisant) {
+      setSaving(true);
+      setSaveError("");
+      try {
+        await onInsufficient?.({
+          envelopeId: Number(envelopeId),
+          amountCents: Math.round(valeur * 100),
+          opDate: date,
+          reason: motif.trim(),
+          reference: reference.trim(),
+        });
+      } catch (error) {
+        setSaveError(error.message);
+      } finally {
+        setSaving(false);
+      }
       return;
     }
     setSaving(true);
@@ -158,7 +171,7 @@ export default function OperationModal({
           <div className="om-warn">
             <IconAlerte />
             <span>
-              Solde insuffisant : il manque {euro(manque)}. Des solutions vous seront proposées à l'enregistrement.
+              Solde insuffisant : il manque {euro(manque)}. Choisissez une solution pour financer cette sortie.
             </span>
           </div>
         )}
