@@ -1,36 +1,18 @@
-import { useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import Icon from '../../components/Icon.jsx';
+import { api, euro } from '../../utils/api.js';
 import './Loans.css';
-
-/* Tous les montants sont en centimes (entiers) pour éviter les erreurs d'arrondi. */
-const INITIAL_BALANCES = {
-  'Aide sociale': 96000,
-  Travaux: -15000,
-  'Salaires imam': 184000,
-  Jeunesse: 8500,
-  Charges: 41200,
-  Entretien: 21500,
-};
-
-const INITIAL_LOANS = [
-  { id: 1, lender: 'Aide sociale', borrower: 'Travaux', date: '2026-12-13', initial: 30000, repaid: 0, paidOn: null },
-  { id: 2, lender: 'Salaires imam', borrower: 'Jeunesse', date: '2026-11-22', initial: 15000, repaid: 5000, paidOn: null },
-  { id: 3, lender: 'Charges', borrower: 'Entretien', date: '2026-10-02', initial: 12000, repaid: 12000, paidOn: '2026-11-03' },
-  { id: 4, lender: 'Entretien', borrower: 'Jeunesse', date: '2026-09-05', initial: 8000, repaid: 8000, paidOn: '2026-10-18' },
-];
-
-const eur = (cents) => (cents / 100).toLocaleString('fr-FR', {
-  minimumFractionDigits: 2,
-  maximumFractionDigits: 2,
-}) + ' €';
-
-const day = (isoDate) => isoDate.split('-').reverse().join('/');
 
 const toCents = (text) => {
   const amount = Number(String(text).replace(/[€\s]/g, '').replace(',', '.'));
   return Number.isFinite(amount) ? Math.round(amount * 100) : NaN;
 };
 
+const day = (isoDate) => (isoDate ? isoDate.slice(0, 10).split('-').reverse().join('/') : '—');
+const today = () => {
+  const now = new Date();
+  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+};
 const status = (loan) => (
   loan.repaid >= loan.initial
     ? { label: 'Remboursé', bg: '#dcebd5', fg: '#2a5a31' }
@@ -38,33 +20,95 @@ const status = (loan) => (
       ? { label: 'Partiel', bg: '#f3e2b4', fg: '#6b4a0a' }
       : { label: 'En cours', bg: '#dce6f1', fg: '#1f4a78' }
 );
-
 const money = (cents) => (
   <span className="amount" style={{ color: cents < 0 ? 'var(--neg)' : undefined }}>
-    {cents < 0 ? '– ' : ''}{eur(Math.abs(cents))}
+    {cents < 0 ? '– ' : ''}{euro(Math.abs(cents))}
   </span>
 );
 
-export default function Loans({ onNewLoan, onExportPdf }) {
-  const [loans, setLoans] = useState(INITIAL_LOANS);
-  const [balances, setBalances] = useState(INITIAL_BALANCES);
-  const [selectedId, setSelectedId] = useState(1);
-  const [mode, setMode] = useState('partial');
-  const [amountTxt, setAmountTxt] = useState('100,00');
+function mapLoan(loan) {
+  return {
+    ...loan,
+    lender: loan.lenderName,
+    borrower: loan.borrowerName,
+    date: loan.loanDate ?? loan.createdAt,
+    initial: loan.initialCents,
+    repaid: loan.repaidCents,
+    paidOn: loan.closedAt,
+  };
+}
 
-  const open = loans.filter((loan) => loan.repaid < loan.initial);
-  const done = loans.filter((loan) => loan.repaid >= loan.initial);
+export default function Loans({ onExportPdf, onDataChange }) {
+  const [loans, setLoans] = useState([]);
+  const [history, setHistory] = useState([]);
+  const [envelopes, setEnvelopes] = useState([]);
+  const [balances, setBalances] = useState({});
+  const [selectedId, setSelectedId] = useState(null);
+  const [mode, setMode] = useState('partial');
+  const [amountTxt, setAmountTxt] = useState('');
+  const [newMode, setNewMode] = useState('loan');
+  const [newOpen, setNewOpen] = useState(false);
+  const [draft, setDraft] = useState({ fromId: '', toId: '', amount: '', date: today(), reason: '' });
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState('');
+  const [loading, setLoading] = useState(true);
+
+  const fetchData = () => Promise.all([
+    api('/api/loans'),
+    api('/api/loans/history'),
+    api('/api/envelopes'),
+  ]);
+  const applyData = ([activeLoans, completedLoans, activeEnvelopes]) => {
+    const mappedActive = activeLoans.map(mapLoan);
+    setLoans(mappedActive);
+    setHistory(completedLoans.map(mapLoan));
+    setEnvelopes(activeEnvelopes);
+    setBalances(Object.fromEntries(activeEnvelopes.map((envelope) => [envelope.name, envelope.balanceCents])));
+    setSelectedId((current) => mappedActive.some((loan) => loan.id === current) ? current : mappedActive[0]?.id ?? null);
+  };
+
+  useEffect(() => {
+    let active = true;
+    const load = async () => {
+      try {
+        const data = await fetchData();
+        if (active) {
+          applyData(data);
+          setError('');
+        }
+      } catch (loadError) {
+        if (active) setError(loadError.message);
+      } finally {
+        if (active) setLoading(false);
+      }
+    };
+    load();
+    return () => { active = false; };
+  }, []);
+
+  const reload = async () => {
+    try {
+      applyData(await fetchData());
+      setError('');
+    } catch (loadError) {
+      setError(loadError.message);
+    }
+  };
+
+  const open = loans;
+  const done = history;
   const selectedLoan = open.find((loan) => loan.id === selectedId) || null;
   const remaining = selectedLoan ? selectedLoan.initial - selectedLoan.repaid : 0;
   const amount = mode === 'total' ? remaining : toCents(amountTxt);
   const invalid = !selectedLoan || !(amount > 0) || amount > remaining;
-  const error = selectedLoan && mode === 'partial' && amountTxt !== '' && invalid
+  const amountError = selectedLoan && mode === 'partial' && amountTxt !== '' && invalid
     ? (Number.isNaN(amount)
       ? 'Montant invalide.'
       : amount <= 0
         ? 'Le montant doit être positif.'
-        : `Maximum ${eur(remaining)}.`)
+        : `Maximum ${euro(remaining)}.`)
     : '';
+  const eligibleEnvelopes = useMemo(() => envelopes.filter((envelope) => !envelope.isArchived), [envelopes]);
 
   const pickLoan = (loan) => {
     setSelectedId(loan.id);
@@ -72,25 +116,80 @@ export default function Loans({ onNewLoan, onExportPdf }) {
     setAmountTxt(((loan.initial - loan.repaid) / 100).toFixed(2).replace('.', ','));
   };
 
-  const confirmRepayment = () => {
-    if (invalid) return;
-
-    const today = new Date().toISOString().slice(0, 10);
-    setBalances((current) => ({
-      ...current,
-      [selectedLoan.borrower]: current[selectedLoan.borrower] - amount,
-      [selectedLoan.lender]: current[selectedLoan.lender] + amount,
-    }));
-    setLoans((current) => current.map((loan) => {
-      if (loan.id !== selectedLoan.id) return loan;
-      const repaid = loan.repaid + amount;
-      return { ...loan, repaid, paidOn: repaid >= loan.initial ? today : null };
-    }));
-
-    const nextLoan = open.find((loan) => loan.id !== selectedLoan.id);
-    if (nextLoan && amount === remaining) pickLoan(nextLoan);
-    else setAmountTxt('');
+  const confirmRepayment = async () => {
+    if (invalid || !selectedLoan) return;
+    setError('');
+    try {
+      await api(`/api/loans/${selectedLoan.id}/repay`, {
+        method: 'POST',
+        body: JSON.stringify({ amountCents: amount }),
+      });
+      await reload();
+      await onDataChange?.();
+      setAmountTxt('');
+    } catch (saveError) {
+      setError(saveError.message);
+    }
   };
+
+  const openCreateForm = (kind) => {
+    setNewMode(kind);
+    setDraft({
+      fromId: eligibleEnvelopes[0]?.id ?? '',
+      toId: eligibleEnvelopes[1]?.id ?? '',
+      amount: '',
+      date: today(),
+      reason: '',
+    });
+    setError('');
+    setNewOpen(true);
+  };
+
+  const createMovement = async (event) => {
+    event.preventDefault();
+    const amountCents = toCents(draft.amount);
+    if (!draft.fromId || !draft.toId || draft.fromId === draft.toId || !(amountCents > 0)) {
+      setError('Choisissez deux enveloppes différentes et un montant positif.');
+      return;
+    }
+    setSaving(true);
+    setError('');
+    try {
+      const body = {
+        amountCents,
+        opDate: draft.date,
+        reason: draft.reason.trim(),
+      };
+      if (newMode === 'loan') {
+        await api('/api/loans', {
+          method: 'POST',
+          body: JSON.stringify({
+            ...body,
+            lenderEnvelopeId: Number(draft.fromId),
+            borrowerEnvelopeId: Number(draft.toId),
+          }),
+        });
+      } else {
+        await api('/api/transfers', {
+          method: 'POST',
+          body: JSON.stringify({
+            ...body,
+            fromEnvelopeId: Number(draft.fromId),
+            toEnvelopeId: Number(draft.toId),
+          }),
+        });
+      }
+      setNewOpen(false);
+      await reload();
+      await onDataChange?.();
+    } catch (saveError) {
+      setError(saveError.message);
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  if (loading) return <p role="status">Chargement des emprunts…</p>;
 
   return (
     <>
@@ -103,11 +202,16 @@ export default function Loans({ onNewLoan, onExportPdf }) {
           <button className="btn" type="button" onClick={onExportPdf}>
             <Icon name="file" size={18} />État des emprunts (PDF)
           </button>
-          <button className="btn primary" type="button" onClick={onNewLoan}>
+          <button className="btn" type="button" onClick={() => openCreateForm('transfer')} disabled={eligibleEnvelopes.length < 2}>
+            <Icon name="swap" size={18} />Nouvelle permutation
+          </button>
+          <button className="btn primary" type="button" onClick={() => openCreateForm('loan')} disabled={eligibleEnvelopes.length < 2}>
             <Icon name="swap" size={18} />Nouvel emprunt
           </button>
         </div>
       </header>
+
+      {error && !newOpen && <div className="app-error" role="alert">{error}</div>}
 
       <div className="loans-layout">
         <div className="loans-main">
@@ -123,23 +227,12 @@ export default function Loans({ onNewLoan, onExportPdf }) {
                     const loanStatus = status(loan);
                     return (
                       <tr key={loan.id} className={loan.id === selectedId ? 'is-selected' : ''}>
-                        <td>
-                          <div className="loan-who">{loan.lender} → {loan.borrower}</div>
-                          <div className="loan-date">{day(loan.date)}</div>
-                        </td>
-                        <td className="n">{eur(loan.initial)}</td>
-                        <td className="n">{eur(loan.repaid)}</td>
-                        <td className="n loan-remaining">{eur(loan.initial - loan.repaid)}</td>
+                        <td><div className="loan-who">{loan.lender} → {loan.borrower}</div><div className="loan-date">{day(loan.date)}</div></td>
+                        <td className="n">{euro(loan.initial)}</td>
+                        <td className="n">{euro(loan.repaid)}</td>
+                        <td className="n loan-remaining">{euro(loan.initial - loan.repaid)}</td>
                         <td><span className="badge" style={{ background: loanStatus.bg, color: loanStatus.fg }}>{loanStatus.label}</span></td>
-                        <td>
-                          <button
-                            className={'btn sm-h' + (loan.id === selectedId ? ' primary' : '')}
-                            type="button"
-                            onClick={() => pickLoan(loan)}
-                          >
-                            Rembourser
-                          </button>
-                        </td>
+                        <td><button className={'btn sm-h' + (loan.id === selectedId ? ' primary' : '')} type="button" onClick={() => pickLoan(loan)}>Rembourser</button></td>
                       </tr>
                     );
                   })}
@@ -161,15 +254,12 @@ export default function Loans({ onNewLoan, onExportPdf }) {
                     const loanStatus = status(loan);
                     return (
                       <tr key={loan.id}>
-                        <td>
-                          <div className="loan-who">{loan.lender} → {loan.borrower}</div>
-                          <div className="loan-date">{day(loan.date)}</div>
-                        </td>
-                        <td className="n">{eur(loan.initial)}</td>
-                        <td className="n">{eur(loan.repaid)}</td>
-                        <td className="n loan-remaining">{eur(0)}</td>
+                        <td><div className="loan-who">{loan.lender} → {loan.borrower}</div><div className="loan-date">{day(loan.date)}</div></td>
+                        <td className="n">{euro(loan.initial)}</td>
+                        <td className="n">{euro(loan.repaid)}</td>
+                        <td className="n loan-remaining">{euro(0)}</td>
                         <td><span className="badge" style={{ background: loanStatus.bg, color: loanStatus.fg }}>{loanStatus.label}</span></td>
-                        <td>{loan.paidOn ? day(loan.paidOn) : '—'}</td>
+                        <td>{day(loan.paidOn)}</td>
                       </tr>
                     );
                   })}
@@ -183,52 +273,80 @@ export default function Loans({ onNewLoan, onExportPdf }) {
         <section className="g loans-panel">
           <h2>Rembourser un emprunt</h2>
           {!selectedLoan ? (
-            <p className="panel-empty">Choisissez un emprunt dans la liste (bouton « Rembourser »).</p>
+            <p className="panel-empty">Aucun emprunt actif à rembourser.</p>
           ) : (
             <>
               <div className="loan-summary">
                 <strong>{selectedLoan.lender} → {selectedLoan.borrower}</strong>
-                <span>Restant dû : <span className="amount">{eur(remaining)}</span></span>
+                <span>Restant dû : <span className="amount">{euro(remaining)}</span></span>
               </div>
-
               <div className="lbl">Type</div>
-              <label className="radio">
-                <input type="radio" name="type" checked={mode === 'total'} onChange={() => setMode('total')} />
-                Remboursement total
-              </label>
-              <label className="radio">
-                <input type="radio" name="type" checked={mode === 'partial'} onChange={() => setMode('partial')} />
-                Remboursement partiel
-              </label>
-
+              <label className="radio"><input type="radio" name="type" checked={mode === 'total'} onChange={() => setMode('total')} />Remboursement total</label>
+              <label className="radio"><input type="radio" name="type" checked={mode === 'partial'} onChange={() => setMode('partial')} />Remboursement partiel</label>
               <label className="field">
-                <span className="lbl">Montant (max {eur(remaining)})</span>
+                <span className="lbl">Montant (max {euro(remaining)})</span>
                 <input
-                  className={'in' + (error ? ' is-invalid' : '')}
+                  className={'in' + (amountError ? ' is-invalid' : '')}
                   inputMode="decimal"
                   disabled={mode === 'total'}
                   value={mode === 'total' ? (remaining / 100).toFixed(2).replace('.', ',') : amountTxt}
                   onChange={(event) => setAmountTxt(event.target.value)}
-                  aria-invalid={!!error}
+                  aria-invalid={!!amountError}
                 />
-                {error && <span className="field-error" role="alert">{error}</span>}
+                {amountError && <span className="field-error" role="alert">{amountError}</span>}
               </label>
-
               {!invalid && (
                 <div className="loan-preview">
-                  {selectedLoan.borrower} : {money(balances[selectedLoan.borrower])} → {money(balances[selectedLoan.borrower] - amount)}<br />
-                  {selectedLoan.lender} : {money(balances[selectedLoan.lender])} → {money(balances[selectedLoan.lender] + amount)}<br />
-                  Reste dû : <b className="amount">{eur(remaining - amount)}</b>
+                  {selectedLoan.borrower} : {money(balances[selectedLoan.borrower] ?? 0)} → {money((balances[selectedLoan.borrower] ?? 0) - amount)}<br />
+                  {selectedLoan.lender} : {money(balances[selectedLoan.lender] ?? 0)} → {money((balances[selectedLoan.lender] ?? 0) + amount)}<br />
+                  Reste dû : <b className="amount">{euro(remaining - amount)}</b>
                 </div>
               )}
-
-              <button className="btn primary full" type="button" disabled={invalid} onClick={confirmRepayment}>
-                Confirmer le remboursement
-              </button>
+              <button className="btn primary full" type="button" disabled={invalid} onClick={confirmRepayment}>Confirmer le remboursement</button>
             </>
           )}
         </section>
       </div>
+
+      {newOpen && (
+        <div className="loan-modal-backdrop" onMouseDown={(event) => event.target === event.currentTarget && !saving && setNewOpen(false)}>
+          <form className="g loan-create" role="dialog" aria-modal="true" aria-labelledby="loan-create-title" onSubmit={createMovement}>
+            <header>
+              <h2 id="loan-create-title">{newMode === 'loan' ? 'Nouvel emprunt' : 'Nouvelle permutation'}</h2>
+              <button className="om-close" type="button" aria-label="Fermer" onClick={() => setNewOpen(false)} disabled={saving}>×</button>
+            </header>
+            <label className="field">
+              <span className="lbl">{newMode === 'loan' ? 'Enveloppe prêteuse' : 'Enveloppe source'}</span>
+              <select className="in" value={draft.fromId} onChange={(event) => setDraft((current) => ({ ...current, fromId: event.target.value }))}>
+                {eligibleEnvelopes.map((envelope) => <option key={envelope.id} value={envelope.id}>{envelope.name} · {euro(envelope.balanceCents)}</option>)}
+              </select>
+            </label>
+            <label className="field">
+              <span className="lbl">{newMode === 'loan' ? 'Enveloppe emprunteuse' : 'Enveloppe destination'}</span>
+              <select className="in" value={draft.toId} onChange={(event) => setDraft((current) => ({ ...current, toId: event.target.value }))}>
+                {eligibleEnvelopes.map((envelope) => <option key={envelope.id} value={envelope.id}>{envelope.name}</option>)}
+              </select>
+            </label>
+            <label className="field">
+              <span className="lbl">Montant *</span>
+              <input className="in" inputMode="decimal" value={draft.amount} onChange={(event) => setDraft((current) => ({ ...current, amount: event.target.value }))} />
+            </label>
+            <label className="field">
+              <span className="lbl">Date</span>
+              <input className="in" type="date" value={draft.date} onChange={(event) => setDraft((current) => ({ ...current, date: event.target.value }))} />
+            </label>
+            <label className="field">
+              <span className="lbl">Motif</span>
+              <input className="in" value={draft.reason} onChange={(event) => setDraft((current) => ({ ...current, reason: event.target.value }))} />
+            </label>
+            {error && <p className="loan-create-error" role="alert">{error}</p>}
+            <div className="loan-create-actions">
+              <button className="btn" type="button" onClick={() => setNewOpen(false)} disabled={saving}>Annuler</button>
+              <button className="btn primary" type="submit" disabled={saving}>{saving ? 'Enregistrement…' : 'Enregistrer'}</button>
+            </div>
+          </form>
+        </div>
+      )}
     </>
   );
 }

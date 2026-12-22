@@ -29,7 +29,9 @@ function periodOrDefault(period) {
 function totalsFor(db, { start, end }) {
   const t = db.prepare(
     `SELECT COALESCE(SUM(CASE WHEN type = 'IN'  THEN amount_cents END), 0) AS totalInCents,
-            COALESCE(SUM(CASE WHEN type = 'OUT' THEN amount_cents END), 0) AS totalOutCents
+            COALESCE(SUM(CASE WHEN type = 'OUT' THEN amount_cents END), 0) AS totalOutCents,
+            COUNT(CASE WHEN type = 'IN' THEN 1 END) AS incomeCount,
+            COUNT(CASE WHEN type = 'OUT' THEN 1 END) AS expenseCount
      FROM operations WHERE op_date BETWEEN ? AND ?`,
   ).get(start, end);
   return t; // les mouvements entre enveloppes (TRANSFER, LOAN, REPAYMENT) ne comptent pas

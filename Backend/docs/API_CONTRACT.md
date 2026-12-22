@@ -62,3 +62,5 @@ Montants en **centimes**, dates `AAAA-MM-JJ`. Codes HTTP : VALIDATION/SAME_ENVEL
 | POST | `/api/backup/restore` | `restoreBackup` | M11 | Personne B |
 
 Autres : `GET /api/health`. M12 (cycle de vie) n'a pas de route : `server.js` appelle `onAppStart()` et `onAppClose()`.
+
+`GET /api/dashboard` inclut les totaux de la période (`totalInCents`, `totalOutCents`) et le nombre d’entrées/sorties (`incomeCount`, `expenseCount`). Tous les montants restent exprimés en centimes.

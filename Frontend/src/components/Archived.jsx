@@ -1,7 +1,7 @@
 import Icon from './Icon.jsx';
 import './Archived.css';
 
-const day = (isoDate) => isoDate.split('-').reverse().join('/');
+const day = (isoDate) => isoDate ? isoDate.split('-').reverse().join('/') : '—';
 
 export default function Archived({ archived, totalBalance, onBack, onReactivate, onOpenHistory }) {
   return (

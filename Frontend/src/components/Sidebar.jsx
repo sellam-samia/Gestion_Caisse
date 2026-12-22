@@ -19,14 +19,20 @@ const GROUPS = [
   ] },
 ];
 
-export default function Sidebar({ active, onNavigate = () => {}, onLock = () => {} }) {
+export default function Sidebar({
+  active,
+  onNavigate = () => {},
+  onLock = () => {},
+  structureName = structure.name,
+  connected = false,
+}) {
   return (
     <aside className="sidebar">
       <ZakhrafaPattern />
       <div className="sb-brand">
         <div className="sb-logo"><Icon name="mosque" size={28} color="#4a2f1a" stroke={2} /></div>
         <div>
-          <div className="sb-name">{structure.name}</div>
+          <div className="sb-name">{structureName || structure.name}</div>
           <div className="sb-sub">{structure.subtitle}</div>
         </div>
       </div>
@@ -49,7 +55,10 @@ export default function Sidebar({ active, onNavigate = () => {}, onLock = () => 
       <button type="button" className="sb-item sb-lock" onClick={onLock}>
         <Icon name="lock" color="#e9cf93" /> Verrouiller
       </button>
-      <div className="sb-offline"><span className="dot" /> Hors ligne · données locales</div>
+      <div className="sb-offline">
+        <span className={`dot${connected ? '' : ' is-offline'}`} />
+        {connected ? 'Connecté · base locale' : 'Backend inaccessible'}
+      </div>
     </aside>
   );
 }

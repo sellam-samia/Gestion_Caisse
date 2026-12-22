@@ -64,6 +64,29 @@ p {
   padding: 32px 40px 48px;
 }
 
+.app-loading {
+  display: grid;
+  min-height: 100vh;
+  place-items: center;
+  padding: 24px;
+  color: var(--muted);
+  font-weight: 700;
+}
+
+.app-error {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 12px 16px;
+  border: 1px solid rgba(163, 48, 31, 0.25);
+  border-radius: 12px;
+  background: #fff1ee;
+  color: var(--neg);
+  font-size: 13px;
+  font-weight: 700;
+}
+
 .g {
   border: 1px solid rgba(122, 81, 48, 0.14);
   border-radius: 22px;
@@ -213,6 +236,11 @@ p {
   border-radius: 50%;
   background: #8fd19a;
   box-shadow: 0 0 8px #8fd19a;
+}
+
+.dot.is-offline {
+  background: #d98b7f;
+  box-shadow: 0 0 8px #d98b7f;
 }
 
 .page-head {
