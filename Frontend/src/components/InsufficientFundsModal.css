@@ -1,0 +1,265 @@
+.if-overlay {
+  position: fixed;
+  z-index: 70;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 18px;
+  background: rgba(15, 35, 29, 0.55);
+  backdrop-filter: blur(5px);
+}
+
+.if-card {
+  display: flex;
+  width: min(660px, 100%);
+  max-height: 92vh;
+  flex-direction: column;
+  gap: 16px;
+  overflow-y: auto;
+  padding: 26px;
+  border: 1px solid rgba(37, 91, 75, 0.15);
+  border-radius: 20px;
+  background: #fff;
+  box-shadow: 0 24px 70px rgba(13, 42, 34, 0.28);
+}
+
+.if-heading {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+}
+
+.if-alert {
+  display: grid;
+  width: 40px;
+  height: 40px;
+  flex: none;
+  place-items: center;
+  border-radius: 12px;
+  background: #fff2d6;
+  color: #966318;
+  font-size: 22px;
+}
+
+.if-heading h2 {
+  margin: 0 0 4px;
+  color: #1e352e;
+  font-size: 20px;
+  font-weight: 800;
+}
+
+.if-heading p,
+.if-option small {
+  color: #63736d;
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.if-question {
+  color: #52635c;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.if-options {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.if-option {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 14px 15px;
+  border: 1px solid #dedfd8;
+  border-radius: 14px;
+  background: #fff;
+  cursor: pointer;
+}
+
+.if-option.selected {
+  border: 2px solid #28735d;
+  background: #f0f7f3;
+  padding: 13px 14px;
+}
+
+.if-option.unavailable {
+  cursor: not-allowed;
+  opacity: 0.62;
+}
+
+.if-option > input[type="radio"] {
+  width: 19px;
+  height: 19px;
+  flex: none;
+  margin: 2px 0 0;
+  accent-color: #28735d;
+}
+
+.if-option > span {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.if-option strong {
+  color: #273a33;
+  font-size: 14px;
+  font-weight: 800;
+}
+
+.if-option label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  cursor: pointer;
+}
+
+.if-option label small {
+  color: #63736d;
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.if-loan-fields {
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr) minmax(150px, 0.8fr);
+  gap: 12px !important;
+  margin-top: 8px;
+}
+
+.if-loan-fields > span {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.if-input {
+  width: 100%;
+  min-width: 0;
+  min-height: 40px;
+  padding: 0 10px;
+  border: 1px solid #d5dad4;
+  border-radius: 10px;
+  background: #fff;
+  color: #25372f;
+  font: 500 13px var(--font);
+}
+
+.if-split {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.if-part {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(100px, 150px) 28px;
+  gap: 8px;
+}
+
+.if-part-amount {
+  text-align: right;
+}
+
+.if-remove {
+  border: 0;
+  border-radius: 8px;
+  background: #f8e9e6;
+  color: #9c3023;
+  cursor: pointer;
+  font-size: 20px;
+}
+
+.if-split-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.if-link {
+  padding: 4px 0;
+  border: 0;
+  background: none;
+  color: #26725c;
+  cursor: pointer;
+  font: 700 12px var(--font);
+}
+
+.if-link:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+.if-sum {
+  color: #9c3023;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.if-sum.valid {
+  color: #26725c;
+}
+
+.if-preview,
+.if-total {
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: #f2f5f2;
+  color: #53645d;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.if-error {
+  color: #a3301f;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.if-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 2px;
+}
+
+.if-actions .btn {
+  min-height: 42px;
+}
+
+.if-actions .btn.primary {
+  border-color: #215e4d;
+  background: #26725c;
+  box-shadow: none;
+}
+
+.if-actions .btn:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+@media (max-width: 600px) {
+  .if-card {
+    gap: 12px;
+    padding: 18px;
+  }
+
+  .if-heading h2 {
+    font-size: 17px;
+  }
+
+  .if-loan-fields {
+    grid-template-columns: 1fr;
+  }
+
+  .if-part {
+    grid-template-columns: minmax(0, 1fr) 100px 28px;
+  }
+}

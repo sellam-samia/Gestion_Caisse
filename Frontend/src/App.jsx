@@ -13,6 +13,7 @@ import EnvelopeDetail from './pages/envelope/EnvelopeDetail.jsx';
 import EnvelopeForm from './components/EnvelopeForm.jsx';
 import Archived from './components/Archived.jsx';
 import OperationModal from './components/OperationModal.jsx';
+import InsufficientFundsModal from './components/InsufficientFundsModal.jsx';
 import { api, apiHref, euro } from './utils/api.js';
 
 const PAGES = ['dash', 'journal', 'loans', 'backup', 'reports', 'audit', 'guide', 'settings', 'envelope', 'archived'];
@@ -118,6 +119,9 @@ export default function App() {
   const [detailLoading, setDetailLoading] = useState(false);
   const [envelopeForm, setEnvelopeForm] = useState({ open: false, envelope: null });
   const [modal, setModal] = useState({ open: false, type: 'entree' });
+  const [insufficient, setInsufficient] = useState(null);
+  const [resolvingInsufficient, setResolvingInsufficient] = useState(false);
+  const [insufficientError, setInsufficientError] = useState('');
   const [operationEnvelopeId, setOperationEnvelopeId] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -329,10 +333,70 @@ export default function App() {
     refreshAfterChange();
   };
 
+  const handleInsufficient = useCallback(async (expense) => {
+    const check = await api('/api/insufficient/check', {
+      method: 'POST',
+      body: JSON.stringify({ envelopeId: expense.envelopeId, amountCents: expense.amountCents }),
+    });
+    const envelope = dashboard?.envelopes.find((item) => item.id === expense.envelopeId);
+    if (!envelope) throw new Error('Enveloppe introuvable. Actualisez les données et réessayez.');
+    setInsufficient({
+      expense: { ...expense, envelopeName: envelope.name },
+      check,
+    });
+    setInsufficientError('');
+  }, [dashboard]);
+
+  const resolveInsufficient = async (choice, payload) => {
+    if (!insufficient || resolvingInsufficient) return;
+    const { expense, check } = insufficient;
+    const expenseBody = {
+      envelopeId: expense.envelopeId,
+      amountCents: expense.amountCents,
+      opDate: expense.opDate,
+      reason: expense.reason,
+      reference: expense.reference,
+    };
+    setResolvingInsufficient(true);
+    setInsufficientError('');
+    try {
+      if (check.sufficient) {
+        await api('/api/operations/expense', {
+          method: 'POST',
+          body: JSON.stringify(expenseBody),
+        });
+      } else if (choice === 'negative') {
+        await api('/api/insufficient/negative', {
+          method: 'POST',
+          body: JSON.stringify(expenseBody),
+        });
+      } else if (choice === 'loan') {
+        await api('/api/insufficient/loan', {
+          method: 'POST',
+          body: JSON.stringify({ expense: expenseBody, lenderEnvelopeId: payload.lenderEnvelopeId }),
+        });
+      } else {
+        await api('/api/insufficient/split', {
+          method: 'POST',
+          body: JSON.stringify({ expense: expenseBody, parts: payload.parts }),
+        });
+      }
+      setInsufficient(null);
+      setModal((current) => ({ ...current, open: false }));
+      await refreshAfterChange();
+    } catch (resolveError) {
+      setInsufficientError(resolveError.message);
+    } finally {
+      setResolvingInsufficient(false);
+    }
+  };
+
   const envelopeOptions = (dashboard?.envelopes ?? []).map((envelope) => ({
     id: envelope.id,
     name: envelope.name,
     balance: (envelope.balanceCents ?? 0) / 100,
+    balanceCents: envelope.balanceCents ?? 0,
+    isArchived: envelope.isArchived,
   }));
   const totalBalance = (dashboard?.totalBalanceCents ?? 0) / 100;
 
@@ -445,11 +509,27 @@ export default function App() {
         open={modal.open}
         type={modal.type}
         initialEnvelopeId={operationEnvelopeId}
-        onClose={() => setModal((current) => ({ ...current, open: false }))}
+        onClose={() => {
+          setInsufficient(null);
+          setModal((current) => ({ ...current, open: false }));
+        }}
         onSave={saveOperation}
+        onInsufficient={handleInsufficient}
         envelopes={envelopeOptions}
         totalBalance={totalBalance}
       />
+      {insufficient && (
+        <InsufficientFundsModal
+          expense={insufficient.expense}
+          check={insufficient.check}
+          envelopes={envelopeOptions}
+          totalBalanceCents={dashboard?.totalBalanceCents ?? 0}
+          error={insufficientError}
+          busy={resolvingInsufficient}
+          onCancel={() => { setInsufficient(null); setInsufficientError(''); }}
+          onConfirm={resolveInsufficient}
+        />
+      )}
       {envelopeForm.open && (
         <EnvelopeForm
           envelope={envelopeForm.envelope}
