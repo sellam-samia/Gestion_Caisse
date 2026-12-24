@@ -1,23 +1,7 @@
 import Icon from './Icon.jsx';
 import ZakhrafaPattern from './ZakhrafaPattern.jsx';
 import { structure } from '../data.js';
-
-const GROUPS = [
-  { title: 'CAISSE', items: [
-    { key: 'dash', label: 'Tableau de bord', icon: 'grid' },
-    { key: 'journal', label: 'Journal', icon: 'list' },
-    { key: 'loans', label: 'Emprunts', icon: 'swap' },
-    { key: 'audit', label: 'Inventaire du coffre', icon: 'safe' },
-  ] },
-  { title: 'DOCUMENTS ET DONNÉES', items: [
-    { key: 'reports', label: 'Rapports', icon: 'file' },
-    { key: 'backup', label: 'Sauvegarde', icon: 'dl' },
-  ] },
-  { title: 'APPLICATION', items: [
-    { key: 'settings', label: 'Paramètres', icon: 'sl' },
-    { key: 'guide', label: 'Guide', icon: 'help' },
-  ] },
-];
+import { translate } from '../i18n.js';
 
 export default function Sidebar({
   active,
@@ -25,7 +9,25 @@ export default function Sidebar({
   onLock = () => {},
   structureName = structure.name,
   connected = false,
+  language = 'fr',
 }) {
+  const t = (key) => translate(language, key);
+  const groups = [
+    { title: t('cash'), items: [
+      { key: 'dash', label: t('dashboard'), icon: 'grid' },
+      { key: 'journal', label: t('journal'), icon: 'list' },
+      { key: 'loans', label: t('loans'), icon: 'swap' },
+      { key: 'audit', label: t('audit'), icon: 'safe' },
+    ] },
+    { title: t('documents'), items: [
+      { key: 'reports', label: t('reports'), icon: 'file' },
+      { key: 'backup', label: t('backup'), icon: 'dl' },
+    ] },
+    { title: t('application'), items: [
+      { key: 'settings', label: t('settings'), icon: 'sl' },
+      { key: 'guide', label: t('guide'), icon: 'help' },
+    ] },
+  ];
   return (
     <aside className="sidebar">
       <ZakhrafaPattern />
@@ -37,7 +39,7 @@ export default function Sidebar({
         </div>
       </div>
 
-      {GROUPS.map((g) => (
+      {groups.map((g) => (
         <nav key={g.title} aria-label={g.title}>
           <div className="sb-group">{g.title}</div>
           {g.items.map((it) => (
@@ -53,11 +55,11 @@ export default function Sidebar({
       ))}
 
       <button type="button" className="sb-item sb-lock" onClick={onLock}>
-        <Icon name="lock" color="#e9cf93" /> Verrouiller
+        <Icon name="lock" color="#e9cf93" /> {t('lock')}
       </button>
       <div className="sb-offline">
         <span className={`dot${connected ? '' : ' is-offline'}`} />
-        {connected ? 'Connecté · base locale' : 'Backend inaccessible'}
+        {connected ? t('connected') : t('offline')}
       </div>
     </aside>
   );

@@ -7,10 +7,10 @@ const { runMigrations } = require('../src/database/migrate');
 
 const db = setup({ seed: true });
 
-test('migration 001 : 7 tables + 1 vue, user_version = 1', () => {
+test('migrations : 7 tables + 1 vue, user_version = 2', () => {
   const names = db.prepare("SELECT name FROM sqlite_master WHERE type IN ('table','view') AND name NOT LIKE 'sqlite_%'").all().map((r) => r.name).sort();
   assert.deepEqual(names, ['app_settings', 'attachments', 'backup_log', 'cash_counts', 'envelopes', 'loans', 'operations', 'v_envelope_balances']);
-  assert.equal(db.pragma('user_version', { simple: true }), 1);
+  assert.equal(db.pragma('user_version', { simple: true }), 2);
   assert.equal(runMigrations(db).applied.length, 0, 'relancer les migrations ne fait rien');
 });
 

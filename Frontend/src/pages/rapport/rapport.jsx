@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { api, apiHref, euro } from '../../utils/api.js';
 import './rapport.css';
+import { getLocale } from '../../i18n.js';
 
 function IconFichier() {
   return (
@@ -27,7 +28,7 @@ const periodOptions = Array.from({ length: 24 }, (_, index) => {
   const date = new Date(now.getFullYear(), now.getMonth() - index, 1);
   return {
     value: `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`,
-    label: new Intl.DateTimeFormat('fr-FR', { month: 'long', year: 'numeric' }).format(date),
+    label: new Intl.DateTimeFormat(getLocale(document.documentElement.lang), { month: 'long', year: 'numeric' }).format(date),
   };
 });
 const datasetOptions = [

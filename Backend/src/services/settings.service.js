@@ -137,6 +137,17 @@ function updateBackupSettings(input = {}) {
   });
 }
 
+/** Langue de l'interface (fr | ar). */
+function updateLanguage(input = {}) {
+  return runTx(() => {
+    const language = pick(input, 'language', 'langue', 'locale');
+    if (!['fr', 'ar'].includes(language)) {
+      throw new AppError(ERR.VALIDATION, 'Langue invalide (fr ou ar).');
+    }
+    return update({ language });
+  });
+}
+
 // ------------------------------------------------------------------ PIN (US-01, US-02)
 
 // Anti force brute : 5 PIN faux de suite -> verrouille 30 secondes (en memoire).
@@ -215,6 +226,7 @@ module.exports = {
   updatePeriodMode,
   updateAlertSettings,
   updateBackupSettings,
+  updateLanguage,
   setPin,
   disablePin,
   verifyPin,

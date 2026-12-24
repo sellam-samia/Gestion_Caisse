@@ -15,6 +15,7 @@ import Archived from './components/Archived.jsx';
 import OperationModal from './components/OperationModal.jsx';
 import InsufficientFundsModal from './components/InsufficientFundsModal.jsx';
 import { api, apiHref, euro } from './utils/api.js';
+import { applyArabicTranslations, getInitialLanguage, normalizeLanguage, stopArabicTranslations } from './i18n.js';
 
 const PAGES = ['dash', 'journal', 'loans', 'backup', 'reports', 'audit', 'guide', 'settings', 'envelope', 'archived'];
 const COLOR_MAP = {
@@ -125,12 +126,22 @@ export default function App() {
   const [operationEnvelopeId, setOperationEnvelopeId] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [language, setLanguage] = useState(() => getInitialLanguage());
+
+  useEffect(() => {
+    const isArabic = language === 'ar';
+    document.documentElement.lang = isArabic ? 'ar' : 'fr';
+    document.documentElement.dir = isArabic ? 'rtl' : 'ltr';
+    localStorage.setItem('app-language', language);
+    if (isArabic) applyArabicTranslations();
+    else stopArabicTranslations();
+  }, [language]);
 
   const period = useMemo(() => monthPeriod(month), [month]);
   const periodLabel = useMemo(
-    () => new Intl.DateTimeFormat('fr-FR', { month: 'long', year: 'numeric', timeZone: 'UTC' })
+    () => new Intl.DateTimeFormat(language === 'ar' ? 'ar-MA' : 'fr-FR', { month: 'long', year: 'numeric', timeZone: 'UTC' })
       .format(new Date(`${month}-01T12:00:00Z`)),
-    [month],
+    [month, language],
   );
   const dashboardMatchesPeriod = dashboard?.period?.start === period.start && dashboard?.period?.end === period.end;
 
@@ -147,6 +158,7 @@ export default function App() {
     const activeEnvelopes = data.envelopes.map(mapEnvelope);
     setDashboard({ ...data, envelopes: activeEnvelopes });
     setArchived(archivedRows.map(mapArchivedEnvelope));
+    setLanguage(normalizeLanguage(settings.language));
     setStructureName(settings.structure_name ?? '');
     setStructureInfo({
       name: settings.structure_name ?? '',
@@ -421,6 +433,7 @@ export default function App() {
         structureName={structureName}
         connected={Boolean(dashboard)}
         onLock={lockApplication}
+        language={language}
       />
 
       <main className="main">
@@ -434,6 +447,7 @@ export default function App() {
           <>
             <Dashboard
               envelopes={dashboard.envelopes}
+              language={language}
               archivedCount={dashboard.archivedCount}
               totalBalance={euro(dashboard.totalBalanceCents)}
               periodTotals={{
@@ -493,9 +507,16 @@ export default function App() {
         )}
         {page === 'audit' && <Audit />}
         {page === 'reports' && <Rapport />}
-        {page === 'backup' && <Sauvegarde />}
-        {page === 'guide' && <Guide onNavigate={setPage} />}
-        {page === 'settings' && <Parametres onLock={lockApplication} onDataChange={refreshAfterChange} />}
+        {page === 'backup' && <Sauvegarde language={language} />}
+        {page === 'guide' && <Guide onNavigate={setPage} language={language} />}
+        {page === 'settings' && (
+          <Parametres
+            onLock={lockApplication}
+            onDataChange={refreshAfterChange}
+            language={language}
+            onLanguageChange={setLanguage}
+          />
+        )}
         {!PAGES.includes(page) && (
           <div className="g placeholder">
             <h1>À venir</h1>

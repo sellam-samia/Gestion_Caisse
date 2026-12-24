@@ -14,6 +14,7 @@ router.put('/currency', handle((req) => svc.updateCurrency(body(req))));
 router.put('/period', handle((req) => svc.updatePeriodMode(body(req))));
 router.put('/alerts', handle((req) => svc.updateAlertSettings(body(req))));
 router.put('/backup', handle((req) => svc.updateBackupSettings(body(req))));
+router.put('/language', handle((req) => svc.updateLanguage(body(req))));
 router.post('/pin', handle((req) => svc.setPin(body(req).pin, body(req).confirm)));
 router.delete('/pin', handle((req) => svc.disablePin(body(req).currentPin)));
 router.post('/pin/verify', handle((req) => svc.verifyPin(body(req).pin)));

@@ -1,4 +1,5 @@
 import "./guide.css";
+import { normalizeLanguage } from "../../i18n.js";
 
 /* Icônes en SVG, pour ne pas dépendre de la liste de Icon.jsx */
 const Svg = ({ children }) => (
@@ -46,9 +47,7 @@ const ICONS = {
   ),
 };
 
-/* Les valeurs "target" doivent correspondre aux ids du Sidebar.
-   Vérifie-les dans src/components/Sidebar.jsx et corrige si besoin. */
-const STEPS = [
+const STEPS_FR = [
   {
     title: "Démarrer",
     icon: "lock",
@@ -82,7 +81,7 @@ const STEPS = [
     icon: "safe",
     text: "Comptez l'argent réel, saisissez le montant : l'écart avec le solde théorique est calculé et gardé dans l'historique.",
     link: "Faire un inventaire",
-    target: "safe",
+    target: "audit",
   },
   {
     title: "Sauvegarder",
@@ -93,18 +92,28 @@ const STEPS = [
   },
 ];
 
-export default function Guide({ onNavigate }) {
+const STEPS_AR = [
+  { title: "البدء", icon: "lock", text: "أدخل اسم الهيكل ويمكنك تفعيل رمز PIN اختياريًا. سيُطلب عند كل فتح للتطبيق.", link: "فتح الإعدادات", target: "settings" },
+  { title: "إنشاء الأظرف", icon: "envelope", text: "الظرف هو جزء من الميزانية، مثل الرواتب أو الأشغال. أعطه اسمًا وميزانية مستهدفة ورصيدًا أوليًا.", link: "إنشاء ظرف", target: "dash" },
+  { title: "الإيداعات والمصروفات", icon: "plus", text: "من لوحة التحكم، يضيف «إيداع» المال ويُسجل «صرف» المصروفات. يمكنك إرفاق فاتورة عند الحاجة.", link: "تسجيل إيداع", target: "dash" },
+  { title: "التحويلات والقروض", icon: "swap", text: "حوّل المال بين الأظرف مع دين قرض يجب تسديده، أو تحويل نهائي دون دين.", link: "إجراء تحويل", target: "loans" },
+  { title: "التحقق من الخزنة", icon: "safe", text: "احسب الأموال الموجودة فعليًا وأدخل المبلغ؛ سيظهر الفرق مع الرصيد النظري ويُحفظ في السجل.", link: "إجراء جرد", target: "audit" },
+  { title: "النسخ الاحتياطي", icon: "download", text: "يتم إنشاء نسخة عند الإغلاق. أنشئ أيضًا نسخة احتياطية على مفتاح USB بانتظام لاستعادة البيانات.", link: "فتح النسخ الاحتياطي", target: "backup" },
+];
+
+export default function Guide({ onNavigate, language = 'fr' }) {
+  const steps = normalizeLanguage(language) === 'ar' ? STEPS_AR : STEPS_FR;
   return (
     <>
       <header className="page-head">
         <div>
-          <h1>Guide d’utilisation</h1>
-          <p>Six étapes pour gérer votre caisse. Chaque lien ouvre l’écran concerné.</p>
+          <h1>{language === 'ar' ? 'دليل الاستخدام' : 'Guide d’utilisation'}</h1>
+          <p>{language === 'ar' ? 'ست خطوات لإدارة الصندوق. يفتح كل رابط الشاشة المناسبة.' : 'Six étapes pour gérer votre caisse. Chaque lien ouvre l’écran concerné.'}</p>
         </div>
       </header>
 
       <div className="guide-grid">
-        {STEPS.map((step, i) => (
+        {steps.map((step, i) => (
           <section className="g guide-card" key={step.title}>
             <div className="guide-top">
               <span className="guide-num">{i + 1}</span>
