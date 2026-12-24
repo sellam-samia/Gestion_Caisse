@@ -82,7 +82,7 @@ test('validateBackupFile : résumé d\'une bonne sauvegarde', () => {
   assert.equal(r.ok, true);
   assert.equal(r.data.envelopes_count, 7);
   assert.equal(r.data.operations_count, 21);
-  assert.equal(r.data.schema_version, 1);
+  assert.equal(r.data.schema_version, 2);
   assert.equal(r.data.has_attachments_folder, true);
 });
 

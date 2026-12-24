@@ -1,12 +1,13 @@
 import { useEffect, useState } from 'react';
 import { api, apiHref } from '../../utils/api.js';
 import './sauvegarde.css';
+import { getLocale } from '../../i18n.js';
 
-const formatDate = (value) => value
-  ? new Intl.DateTimeFormat('fr-FR', { dateStyle: 'short', timeStyle: 'short' }).format(new Date(value.replace(' ', 'T')))
+const formatDate = (value, language) => value
+  ? new Intl.DateTimeFormat(getLocale(language), { dateStyle: 'short', timeStyle: 'short' }).format(new Date(value.replace(' ', 'T')))
   : '—';
 
-export default function Sauvegarde() {
+export default function Sauvegarde({ language = 'fr' }) {
   const [destination, setDestination] = useState('');
   const [autoSave, setAutoSave] = useState(true);
   const [autoFolder, setAutoFolder] = useState('');
@@ -30,6 +31,7 @@ export default function Sauvegarde() {
       setAutoSave(Boolean(settings.auto_backup_enabled));
       setAutoFolder(settings.auto_backup_dir ?? '');
       setError('');
+      setMessage('');
     } catch (loadError) {
       setError(loadError.message);
     }
@@ -44,6 +46,7 @@ export default function Sauvegarde() {
         setHistory(log);
         setAutoSave(Boolean(settings.auto_backup_enabled));
         setAutoFolder(settings.auto_backup_dir ?? '');
+        setError('');
       })
       .catch((loadError) => {
         if (active) setError(loadError.message);
@@ -52,8 +55,10 @@ export default function Sauvegarde() {
   }, []);
 
   const backup = async () => {
+    if (busy) return;
     setBusy('backup');
     setMessage('');
+    setError('');
     try {
       const result = await api('/api/backup/manual', {
         method: 'POST',
@@ -70,7 +75,10 @@ export default function Sauvegarde() {
   };
 
   const saveAutoSettings = async () => {
+    if (busy) return;
     setBusy('settings');
+    setError('');
+    setMessage('');
     try {
       await api('/api/settings/backup', {
         method: 'PUT',
@@ -86,9 +94,11 @@ export default function Sauvegarde() {
   };
 
   const validate = async () => {
+    if (busy || !restorePath.trim()) return;
     setBusy('validate');
     setValidation(null);
     setMessage('');
+    setError('');
     try {
       const summary = await api('/api/backup/validate', {
         method: 'POST',
@@ -104,7 +114,7 @@ export default function Sauvegarde() {
   };
 
   const restore = async () => {
-    if (!validation) return;
+    if (!validation || busy) return;
     const confirmed = window.confirm(
       `Remplacer les données actuelles par cette sauvegarde ?\n${validation.envelopes_count} enveloppes · ${validation.operations_count} opérations.\nUne copie de l'état actuel sera créée avant la restauration.`,
     );
@@ -136,7 +146,7 @@ export default function Sauvegarde() {
       {message && <div className="sauv-banner" role="status">{message}</div>}
       <div className="sauv-banner">
         {last
-          ? `✓ Dernière sauvegarde réussie · ${formatDate(last.created_at)} · ${last.target_path}`
+          ? `✓ Dernière sauvegarde réussie · ${formatDate(last.created_at, language)} · ${last.target_path}`
           : 'Aucune sauvegarde réussie enregistrée.'}
       </div>
 
@@ -206,7 +216,7 @@ export default function Sauvegarde() {
             <tbody>
               {history.map((item) => (
                 <tr key={item.id}>
-                  <td>{formatDate(item.created_at)}</td>
+                  <td>{formatDate(item.created_at, language)}</td>
                   <td>{item.kind === 'AUTO' ? 'Automatique' : item.kind === 'MANUAL' ? 'Manuelle' : 'Avant restauration'}</td>
                   <td>{item.status === 'OK' ? 'Réussie' : 'Échec'}</td>
                   <td>{item.status === 'OK' ? item.target_path : item.error_message}</td>

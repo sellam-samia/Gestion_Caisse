@@ -3,6 +3,7 @@ import Icon from '../../components/Icon.jsx';
 import { api, apiHref, euro } from '../../utils/api.js';
 import { journalTypes } from '../../data.js';
 import './Journal.css';
+import { getLocale } from '../../i18n.js';
 
 const today = new Date();
 const currentMonth = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}`;
@@ -14,7 +15,7 @@ const PAGE_SIZE = 25;
 const monthOptions = Array.from({ length: 24 }, (_, index) => {
   const date = new Date(today.getFullYear(), today.getMonth() - index, 1);
   const value = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
-  return { value, label: new Intl.DateTimeFormat('fr-FR', { month: 'long', year: 'numeric' }).format(date) };
+  return { value, label: new Intl.DateTimeFormat(getLocale(document.documentElement.lang), { month: 'long', year: 'numeric' }).format(date) };
 });
 
 function mapOperation(row) {

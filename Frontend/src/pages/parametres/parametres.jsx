@@ -51,7 +51,7 @@ function Grip() {
   );
 }
 
-export default function Parametres({ onLock, onDataChange }) {
+export default function Parametres({ onLock, onDataChange, onLanguageChange }) {
   const [s, setS] = useState(INITIAL);
   const [original, setOriginal] = useState(INITIAL);
   const [nouveauMotif, setNouveauMotif] = useState("");
@@ -69,6 +69,7 @@ export default function Parametres({ onLock, onDataChange }) {
         adresse: settings.address ?? "",
         responsable: settings.manager_name ?? "",
         logoPath: settings.logo_path ?? null,
+        langue: settings.language === "ar" ? "ar" : "fr",
         symbole: settings.currency_symbol ?? "€",
         format: ({ SPACE_COMMA: "1 234,56", DOT_COMMA: "1.234,56", COMMA_DOT: "1,234.56" })[settings.number_format] ?? "1 234,56",
         centimes: settings.show_cents === 1,
@@ -159,6 +160,11 @@ export default function Parametres({ onLock, onDataChange }) {
         method: "PUT",
         body: JSON.stringify({ autoBackupEnabled: s.autoBackup, autoBackupDir: s.autoBackupDir.trim() || null }),
       });
+      await api("/api/settings/language", {
+        method: "PUT",
+        body: JSON.stringify({ language: s.langue }),
+      });
+      onLanguageChange?.(s.langue);
 
       if (original.pinActif && !s.pinActif) {
         const currentPin = window.prompt("Saisissez le code PIN actuel pour désactiver la protection.");
@@ -212,6 +218,7 @@ export default function Parametres({ onLock, onDataChange }) {
 
   const annuler = () => {
     setS({ ...original, pin: "", pinConfirm: "" });
+    onLanguageChange?.(original.langue);
     setMessage("");
   };
 
@@ -276,8 +283,8 @@ export default function Parametres({ onLock, onDataChange }) {
             <h2>Langue et direction</h2>
             <p className="par-desc">Basculable à chaud, avec gestion de l’affichage de droite à gauche (RTL).</p>
             <div className="par-seg">
-              <button type="button" className={s.langue === "fr" ? "on" : ""} onClick={() => set("langue", "fr")}>Français</button>
-              <button type="button" className={s.langue === "ar" ? "on" : ""} onClick={() => set("langue", "ar")}>العربية</button>
+              <button type="button" className={s.langue === "fr" ? "on" : ""} onClick={() => { set("langue", "fr"); onLanguageChange?.("fr"); }}>Français</button>
+              <button type="button" className={s.langue === "ar" ? "on" : ""} onClick={() => { set("langue", "ar"); onLanguageChange?.("ar"); }}>العربية</button>
             </div>
           </section>
 

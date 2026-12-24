@@ -29,6 +29,32 @@ body {
   background: var(--page-bg);
 }
 
+html[dir="rtl"] body,
+html[dir="rtl"] .app,
+html[dir="rtl"] .main,
+html[dir="rtl"] .par-layout,
+html[dir="rtl"] .par-card {
+  direction: rtl;
+}
+
+html[dir="rtl"] .sidebar {
+  right: 16px;
+  left: auto;
+}
+
+html[dir="rtl"] .main {
+  margin-right: 272px;
+  margin-left: 0;
+}
+
+html[dir="rtl"] .sb-brand,
+html[dir="rtl"] .sb-item,
+html[dir="rtl"] .page-head,
+html[dir="rtl"] .actions,
+html[dir="rtl"] .section-head {
+  text-align: right;
+}
+
 button {
   font: inherit;
   color: inherit;

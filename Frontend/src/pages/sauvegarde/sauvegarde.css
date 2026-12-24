@@ -17,7 +17,8 @@
 .sauv-history h2 { padding: 20px 22px; font-size: 18px; font-weight: 800; }
 .sauv-history .tb { min-width: 760px; }
 .sauv-history .tb td { overflow-wrap: anywhere; }
-.sauv-card { display: flex; flex-direction: column; gap: 12px; padding: 22px; }
+.sauv-card { display: flex; flex-direction: column; gap: 12px; min-width: 0; padding: 22px; }
+.sauv-card > .btn:last-child { margin-top: auto; }
 .sauv-card h2 { font-size: 18px; font-weight: 800; }
 .sauv-card p { color: var(--muted); font-size: 13px; line-height: 1.45; }
 
@@ -64,4 +65,13 @@
   background: linear-gradient(180deg, #b8382c, #8f2419);
 }
 
-@media (max-width: 1100px) { .sauv-grid { grid-template-columns: 1fr; } }
+@media (max-width: 1280px) {
+  .sauv-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .sauv-card:last-child { grid-column: 1 / -1; }
+}
+
+@media (max-width: 720px) {
+  .sauv-grid { grid-template-columns: minmax(0, 1fr); }
+  .sauv-card:last-child { grid-column: auto; }
+  .sauv-history { border-radius: 16px; }
+}
