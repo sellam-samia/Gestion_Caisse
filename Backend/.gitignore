@@ -6,4 +6,6 @@ database/*.db-shm
 database/attachments/
 database/backups/*
 !database/backups/.gitkeep
+database/exports/*
+database/logo/*
 *.log
