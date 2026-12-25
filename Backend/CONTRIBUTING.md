@@ -38,7 +38,7 @@ Le détail fichier par fichier est dans `.github/CODEOWNERS`.
 3. Commits fréquents, PR petites, relues par l'autre personne (qui vérifie surtout qu'aucun fichier hors périmètre n'est touché).
 4. Avant de pousser : `git pull --rebase origin main`, puis `npm test`.
 5. `.gitattributes` force les fins de ligne LF : indispensable sous Windows pour éviter de faux conflits.
-6. Ne jamais commiter `database/*.db`, `.env`, `node_modules/` (déjà dans `.gitignore`).
+6. Ne jamais commiter `database/*.db`, `.env`, `node_modules/`, `database/attachments/`, `database/exports/`, `database/logo/` ou `database/backups/*` (déjà dans `.gitignore`).
 
 ## 5. Tester
 
