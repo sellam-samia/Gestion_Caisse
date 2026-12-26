@@ -106,3 +106,23 @@ test('repayLoan : refus (trop eleve, deja rembourse, inconnu, montant, solde)', 
   failCode(loans.repayLoan(2, 10000), 'INSUFFICIENT_FUNDS');
   assert.equal(okData(loans.getLoan(2)).repaidCents, 5000, 'inchange');
 });
+
+test('cancelLoan : annule une dette sans remboursement ni mouvement d\'argent', () => {
+  const total = getTotalBalance();
+  const nl = nLoans();
+  const no = nOps();
+  const created = okData(loans.createLoan({
+    lenderEnvelopeId: 1,
+    borrowerEnvelopeId: 6,
+    amountCents: 3000,
+    opDate: '2026-12-26',
+  }));
+  const cancelled = okData(loans.cancelLoan(created.loan.id, 'Budget cible de la preteuse deja depasse'));
+
+  assert.equal(cancelled.loan.status, 'CANCELLED');
+  assert.equal(cancelled.loan.cancellationReason, 'Budget cible de la preteuse deja depasse');
+  assert.equal(getTotalBalance(), total);
+  assert.equal(nLoans(), nl + 1);
+  assert.equal(nOps(), no + 1, 'une dette est creee sans operation de remboursement');
+  assert.equal(okData(loans.listActiveLoans()).some((loan) => loan.id === created.loan.id), false);
+});
