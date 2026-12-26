@@ -10,5 +10,6 @@ router.get('/history', handle((req) => svc.listLoanHistory()));
 router.get('/:id', handle((req) => svc.getLoan(pid(req))));
 router.post('/', handle((req) => svc.createLoan(body(req))));
 router.post('/:id/repay', handle((req) => svc.repayLoan(pid(req), body(req).amountCents)));
+router.post('/:id/cancel', handle((req) => svc.cancelLoan(pid(req), body(req).reason)));
 
 module.exports = router;

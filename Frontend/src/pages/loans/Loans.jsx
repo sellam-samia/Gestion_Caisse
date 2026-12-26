@@ -14,7 +14,9 @@ const today = () => {
   return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
 };
 const status = (loan) => (
-  loan.repaid >= loan.initial
+  loan.status === 'CANCELLED'
+    ? { label: 'Dette annulée', bg: '#f3e2b4', fg: '#6b4a0a' }
+    : loan.repaid >= loan.initial
     ? { label: 'Remboursé', bg: '#dcebd5', fg: '#2a5a31' }
     : loan.repaid > 0
       ? { label: 'Partiel', bg: '#f3e2b4', fg: '#6b4a0a' }
@@ -52,6 +54,8 @@ export default function Loans({ onExportPdf, onDataChange }) {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(true);
+  const [cancelConfirm, setCancelConfirm] = useState(false);
+  const [cancelReason, setCancelReason] = useState('');
 
   const fetchData = () => Promise.all([
     api('/api/loans'),
@@ -101,6 +105,15 @@ export default function Loans({ onExportPdf, onDataChange }) {
   const remaining = selectedLoan ? selectedLoan.initial - selectedLoan.repaid : 0;
   const amount = mode === 'total' ? remaining : toCents(amountTxt);
   const invalid = !selectedLoan || !(amount > 0) || amount > remaining;
+  const eligibleEnvelopes = useMemo(() => envelopes.filter((envelope) => !envelope.isArchived), [envelopes]);
+  const lenderEnvelope = selectedLoan
+    ? eligibleEnvelopes.find((envelope) => envelope.name === selectedLoan.lender)
+    : null;
+  const lenderTargetCents = lenderEnvelope?.targetCents ?? 0;
+  const lenderBalanceCents = selectedLoan ? (balances[selectedLoan.lender] ?? 0) : 0;
+  const recommendCancellation = !!selectedLoan
+    && lenderTargetCents > 0
+    && lenderBalanceCents > lenderTargetCents;
   const amountError = selectedLoan && mode === 'partial' && amountTxt !== '' && invalid
     ? (Number.isNaN(amount)
       ? 'Montant invalide.'
@@ -108,7 +121,6 @@ export default function Loans({ onExportPdf, onDataChange }) {
         ? 'Le montant doit être positif.'
         : `Maximum ${euro(remaining)}.`)
     : '';
-  const eligibleEnvelopes = useMemo(() => envelopes.filter((envelope) => !envelope.isArchived), [envelopes]);
   const transferAmountCents = toCents(draft.amount);
   const sourceEnvelope = eligibleEnvelopes.find((envelope) => envelope.id === Number(draft.fromId));
   const destinationEnvelope = eligibleEnvelopes.find((envelope) => envelope.id === Number(draft.toId));
@@ -118,7 +130,26 @@ export default function Loans({ onExportPdf, onDataChange }) {
   const pickLoan = (loan) => {
     setSelectedId(loan.id);
     setMode('partial');
+    setCancelConfirm(false);
+    setCancelReason('');
     setAmountTxt(((loan.initial - loan.repaid) / 100).toFixed(2).replace('.', ','));
+  };
+
+  const confirmCancellation = async () => {
+    if (!selectedLoan) return;
+    setError('');
+    try {
+      await api(`/api/loans/${selectedLoan.id}/cancel`, {
+        method: 'POST',
+        body: JSON.stringify({ reason: cancelReason.trim() }),
+      });
+      setCancelConfirm(false);
+      setCancelReason('');
+      await reload();
+      await onDataChange?.();
+    } catch (saveError) {
+      setError(saveError.message);
+    }
   };
 
   const confirmRepayment = async () => {
@@ -259,7 +290,11 @@ export default function Loans({ onExportPdf, onDataChange }) {
                     const loanStatus = status(loan);
                     return (
                       <tr key={loan.id}>
-                        <td><div className="loan-who">{loan.lender} → {loan.borrower}</div><div className="loan-date">{day(loan.date)}</div></td>
+                        <td>
+                          <div className="loan-who">{loan.lender} → {loan.borrower}</div>
+                          <div className="loan-date">{day(loan.date)}</div>
+                          {loan.cancellationReason && <div className="loan-cancellation-reason">{loan.cancellationReason}</div>}
+                        </td>
                         <td className="n">{euro(loan.initial)}</td>
                         <td className="n">{euro(loan.repaid)}</td>
                         <td className="n loan-remaining">{euro(0)}</td>
@@ -307,7 +342,39 @@ export default function Loans({ onExportPdf, onDataChange }) {
                   Reste dû : <b className="amount">{euro(remaining - amount)}</b>
                 </div>
               )}
-              <button className="btn primary full" type="button" disabled={invalid} onClick={confirmRepayment}>Confirmer le remboursement</button>
+              {recommendCancellation && !invalid && (
+                <div className="loan-target-recommendation" role="status">
+                  <strong>Recommandation : annuler cette dette</strong>
+                  <p>
+                    {selectedLoan.lender} dépasse son budget cible
+                    ({euro(lenderBalanceCents)} pour un cible de {euro(lenderTargetCents)}).
+                    Rembourser pourrait déplacer inutilement les fonds déjà disponibles.
+                  </p>
+                  {!cancelConfirm ? (
+                    <button className="btn loan-cancel-option" type="button" onClick={() => setCancelConfirm(true)}>
+                      Annuler la dette sans remboursement
+                    </button>
+                  ) : (
+                    <div className="loan-cancel-confirm">
+                      <label className="field">
+                        <span className="lbl">Motif de l’annulation</span>
+                        <input
+                          className="in"
+                          value={cancelReason}
+                          onChange={(event) => setCancelReason(event.target.value)}
+                          placeholder="Exemple : budget cible dépassé"
+                        />
+                      </label>
+                      <p>Cette action supprime la dette sans changer les soldes des enveloppes.</p>
+                      <div className="loan-cancel-actions">
+                        <button className="btn" type="button" onClick={() => setCancelConfirm(false)}>Revenir</button>
+                        <button className="btn loan-cancel-confirm-btn" type="button" onClick={confirmCancellation}>OK, annuler la dette</button>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              )}
+              <button className="btn primary full" type="button" disabled={invalid} onClick={confirmRepayment}>Confirmer le remboursement réel</button>
             </>
           )}
         </section>

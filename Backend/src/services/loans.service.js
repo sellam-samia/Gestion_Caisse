@@ -58,8 +58,25 @@ function createTransfer(input) {
 /** US-24 — -> emprunts ACTIVE et PARTIAL avec restant */
 function listActiveLoans() {
   return run((db) => db.prepare(
-    `${L.SELECT_LOAN} WHERE l.status IN ('ACTIVE','PARTIAL') ORDER BY l.created_at DESC, l.id DESC`,
+    `${L.SELECT_LOAN} WHERE l.status IN ('ACTIVE','PARTIAL') AND l.cancellation_reason IS NULL ORDER BY l.created_at DESC, l.id DESC`,
   ).all().map(L.toLoan));
+}
+
+/** Annule une dette sans creer une operation ni modifier les soldes. */
+function cancelLoan(loanId, reason) {
+  return runTx((db) => {
+    const loan = db.prepare('SELECT * FROM loans WHERE id = ?').get(L.checkId(loanId, 'Emprunt'));
+    if (!loan) throw new AppError(ERR.NOT_FOUND, `Emprunt ${loanId} introuvable`);
+    if (loan.status === 'REPAID' || loan.cancellation_reason) {
+      throw new AppError(ERR.AMOUNT_EXCEEDS_REMAINING, 'Cette dette ne peut plus etre annulee');
+    }
+    const src = L.obj({ reason });
+    const cancellationReason = L.optText(src.reason, 'Le motif', 300) || 'Dette annulee sur recommandation';
+    db.prepare(
+      'UPDATE loans SET status = ?, closed_at = ?, cancellation_reason = ? WHERE id = ?',
+    ).run('REPAID', nowIso(), cancellationReason, loan.id);
+    return { loan: L.loadLoan(db, loan.id) };
+  });
 }
 
 /** US-25 — montant <= restant -> operation REPAYMENT, statut mis a jour (RM-06). opts facultatif : { opDate, reason } */
@@ -101,7 +118,7 @@ function repayLoan(loanId, amountCents, opts = {}) {
 /** US-26 — -> emprunts rembourses avec leurs remboursements */
 function listLoanHistory() {
   return run((db) => db.prepare(
-    `${L.SELECT_LOAN} WHERE l.status = 'REPAID' ORDER BY l.closed_at DESC, l.id DESC`,
+    `${L.SELECT_LOAN} WHERE l.status = 'REPAID' OR l.cancellation_reason IS NOT NULL ORDER BY l.closed_at DESC, l.id DESC`,
   ).all().map((r) => ({ ...L.toLoan(r), repayments: L.loadRepayments(db, r.id) })));
 }
 
@@ -115,6 +132,7 @@ module.exports = {
   createTransfer,
   listActiveLoans,
   repayLoan,
+  cancelLoan,
   listLoanHistory,
   getLoan,
 };
