@@ -15,7 +15,7 @@ import Archived from './components/Archived.jsx';
 import OperationModal from './components/OperationModal.jsx';
 import InsufficientFundsModal from './components/InsufficientFundsModal.jsx';
 import { api, apiHref, euro } from './utils/api.js';
-import { applyArabicTranslations, getInitialLanguage, normalizeLanguage, stopArabicTranslations } from './i18n.js';
+import { applyArabicTranslations, getInitialLanguage, getLocale, normalizeLanguage, stopArabicTranslations } from './i18n.js';
 
 const PAGES = ['dash', 'journal', 'loans', 'backup', 'reports', 'audit', 'guide', 'settings', 'envelope', 'archived'];
 const COLOR_MAP = {
@@ -139,7 +139,7 @@ export default function App() {
 
   const period = useMemo(() => monthPeriod(month), [month]);
   const periodLabel = useMemo(
-    () => new Intl.DateTimeFormat(language === 'ar' ? 'ar-MA' : 'fr-FR', { month: 'long', year: 'numeric', timeZone: 'UTC' })
+    () => new Intl.DateTimeFormat(getLocale(language), { month: 'long', year: 'numeric', timeZone: 'UTC' })
       .format(new Date(`${month}-01T12:00:00Z`)),
     [month, language],
   );

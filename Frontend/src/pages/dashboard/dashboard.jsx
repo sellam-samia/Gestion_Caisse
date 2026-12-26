@@ -1,6 +1,6 @@
 import Icon from '../../components/Icon.jsx';
 import EnvelopeCard from '../../components/EnvelopeCard.jsx';
-import { translate } from '../../i18n.js';
+import { getLocale, translate } from '../../i18n.js';
 
 export default function Dashboard({
   envelopes = [],
@@ -20,7 +20,7 @@ export default function Dashboard({
   language = 'fr',
 }) {
   const t = (key) => translate(language, key);
-  const locale = language === 'ar' ? 'ar-MA' : 'fr-FR';
+  const locale = getLocale(language);
   const dateLabel = period
     ? new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'long', year: 'numeric' }).format(new Date(`${period.end}T12:00:00`))
     : '';
@@ -46,17 +46,17 @@ export default function Dashboard({
         <div className="hero">
           <div className="lbl">{t('totalVault')}</div>
           <div className="amount hero-amount">{totalBalance}</div>
-          <div className="hero-note">{envelopes.length} enveloppe{envelopes.length > 1 ? 's' : ''} active{envelopes.length > 1 ? 's' : ''}, dont {archivedCount} archivée{archivedCount > 1 ? 's' : ''}</div>
+          <div className="hero-note">{t('activeEnvelopes')}: {envelopes.length} · {t('archivedCount')}: {archivedCount}</div>
         </div>
         <div className="g kpi">
           <div className="lbl">{t('income')} · {periodLabel}</div>
           <div className="amount kpi-amount pos">+ {periodTotals?.income ?? '0,00 €'}</div>
-          <div className="kpi-note">{periodTotals?.incomeCount ?? 0} {t('operations')}</div>
+          <div className="kpi-note">{t('operations')}: {periodTotals?.incomeCount ?? 0}</div>
         </div>
         <div className="g kpi">
           <div className="lbl">{t('expense')} · {periodLabel}</div>
           <div className="amount kpi-amount neg">– {periodTotals?.expense ?? '0,00 €'}</div>
-          <div className="kpi-note">{periodTotals?.expenseCount ?? 0} {t('operations')}</div>
+          <div className="kpi-note">{t('operations')}: {periodTotals?.expenseCount ?? 0}</div>
         </div>
       </section>
 

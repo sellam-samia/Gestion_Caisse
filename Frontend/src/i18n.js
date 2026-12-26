@@ -26,7 +26,9 @@ const translations = {
     totalVault: 'SOLDE TOTAL DU COFFRE (THÉORIQUE)',
     income: 'ENTRÉES',
     expense: 'SORTIES',
-    operations: 'opérations',
+    operations: 'Opérations',
+    activeEnvelopes: 'Enveloppes actives',
+    archivedCount: 'Enveloppes archivées',
     situation: 'Situation de la caisse au',
     responsible: 'Responsable',
     monthly: 'MENSUEL',
@@ -53,9 +55,11 @@ const translations = {
     envelopes: 'الأظرف',
     archivedEnvelopes: 'الأظرف المؤرشفة',
     totalVault: 'الرصيد الإجمالي للخزنة (النظري)',
-    income: 'الإدخالات',
-    expense: 'المخرجات',
-    operations: 'عمليات',
+    income: 'الإيرادات',
+    expense: 'المصروفات',
+    operations: 'العمليات',
+    activeEnvelopes: 'الأظرف النشطة',
+    archivedCount: 'الأظرف المؤرشفة',
     situation: 'حالة الصندوق في',
     responsible: 'المسؤول',
     monthly: 'شهري',
@@ -172,8 +176,8 @@ const arabicText = {
   'Chargement du journal…': 'جارٍ تحميل السجل…',
   'Précédent': 'السابق',
   'Suivant': 'التالي',
-  'Entrées': 'الإدخالات',
-  'Sorties': 'المخرجات',
+  'Entrées': 'الإيرادات',
+  'Sorties': 'المصروفات',
   'Modifier l’opération': 'تعديل العملية',
   'Modifier': 'تعديل',
   'Supprimer': 'حذف',
@@ -202,8 +206,8 @@ const arabicText = {
   'Nouveau motif…': 'سبب جديد…',
   'Ajouter': 'إضافة',
   'Périodes budgétaires': 'الفترات الميزانية',
-  'Mensuelle': 'شهري',
-  'Annuelle': 'سنوي',
+  'Mensuelle': 'شهرية',
+  'Annuelle': 'سنوية',
   'Libre (dates au choix)': 'حر (تواريخ اختيارية)',
   'Du': 'من',
   'Au': 'إلى',
@@ -313,7 +317,7 @@ const arabicText = {
 };
 
 export function getLocale(language) {
-  return normalizeLanguage(language) === ARABIC ? 'ar-MA' : 'fr-FR';
+  return normalizeLanguage(language) === ARABIC ? 'ar' : 'fr-FR';
 }
 
 export function applyArabicTranslations() {
