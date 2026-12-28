@@ -65,6 +65,29 @@
   background: linear-gradient(180deg, #b8382c, #8f2419);
 }
 
+.sauv-confirm-overlay {
+  position: fixed;
+  z-index: 100;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: rgba(25, 18, 14, 0.58);
+  backdrop-filter: blur(4px);
+}
+.sauv-confirm-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: min(520px, 100%);
+  padding: 24px;
+}
+.sauv-confirm-card h2 { font-size: 19px; font-weight: 800; }
+.sauv-confirm-card p { color: var(--muted); line-height: 1.5; }
+.sauv-confirm-card .sauv-confirm-count { color: var(--ink); font-weight: 700; }
+.sauv-confirm-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 6px; }
+.sauv-confirm-actions .btn { min-height: 44px; }
+
 @media (max-width: 1280px) {
   .sauv-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .sauv-card:last-child { grid-column: 1 / -1; }

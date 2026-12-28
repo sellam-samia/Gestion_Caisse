@@ -44,6 +44,7 @@ Montants en **centimes**, dates `AAAA-MM-JJ`. Codes HTTP : VALIDATION/SAME_ENVEL
 | GET | `/api/journal/totals` | `getJournalTotals` | M7 | Personne B |
 | GET | `/api/journal/filters` | `getFilterOptions` | M7 | Personne B |
 | POST | `/api/attachments/operation/:operationId` | `attachFile` | M8 | Personne B |
+| POST | `/api/attachments/operation/:operationId/upload` | `attachFile` | M8 | Personne B |
 | GET | `/api/attachments/operation/:operationId` | `listAttachments` | M8 | Personne B |
 | GET | `/api/attachments/:id/file` | `openAttachment` | M8 | Personne B |
 | DELETE | `/api/attachments/:id` | `removeAttachment` | M8 | Personne B |
@@ -64,3 +65,5 @@ Montants en **centimes**, dates `AAAA-MM-JJ`. Codes HTTP : VALIDATION/SAME_ENVEL
 Autres : `GET /api/health`. M12 (cycle de vie) n'a pas de route : `server.js` appelle `onAppStart()` et `onAppClose()`.
 
 `GET /api/dashboard` inclut les totaux de la période (`totalInCents`, `totalOutCents`) et le nombre d’entrées/sorties (`incomeCount`, `expenseCount`). Tous les montants restent exprimés en centimes.
+
+`POST /api/attachments/operation/:operationId/upload` accepte un formulaire `multipart/form-data` avec le champ fichier `file` (JPG, PNG ou PDF, 10 Mo maximum).

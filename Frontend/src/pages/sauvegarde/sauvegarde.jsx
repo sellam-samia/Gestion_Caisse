@@ -18,6 +18,17 @@ export default function Sauvegarde({ language = 'fr' }) {
   const [busy, setBusy] = useState('');
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');
+  const [restoreConfirmOpen, setRestoreConfirmOpen] = useState(false);
+  const [restoreComplete, setRestoreComplete] = useState(false);
+
+  useEffect(() => {
+    if (!restoreConfirmOpen || busy) return undefined;
+    const handleKeyDown = (event) => {
+      if (event.key === 'Escape') setRestoreConfirmOpen(false);
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [restoreConfirmOpen, busy]);
 
   const load = async () => {
     try {
@@ -115,18 +126,15 @@ export default function Sauvegarde({ language = 'fr' }) {
 
   const restore = async () => {
     if (!validation || busy) return;
-    const confirmed = window.confirm(
-      `Remplacer les données actuelles par cette sauvegarde ?\n${validation.envelopes_count} enveloppes · ${validation.operations_count} opérations.\nUne copie de l'état actuel sera créée avant la restauration.`,
-    );
-    if (!confirmed) return;
+    setRestoreConfirmOpen(false);
     setBusy('restore');
+    setError('');
     try {
       await api('/api/backup/restore', {
         method: 'POST',
         body: JSON.stringify({ path: restorePath.trim(), confirmed: true }),
       });
-      window.alert('Restauration terminée. L’application va recharger les données.');
-      window.location.reload();
+      setRestoreComplete(true);
     } catch (actionError) {
       setError(actionError.message);
       setBusy('');
@@ -202,7 +210,7 @@ export default function Sauvegarde({ language = 'fr' }) {
               ✓ Fichier exploitable · {validation.envelopes_count} enveloppes · {validation.operations_count} opérations · {(validation.size_bytes / 1024 / 1024).toFixed(2)} Mo
             </p>
           )}
-          <button className="btn danger sauv-full" type="button" onClick={restore} disabled={!!busy || !validation}>
+          <button className="btn danger sauv-full" type="button" onClick={() => setRestoreConfirmOpen(true)} disabled={!!busy || !validation}>
             {busy === 'restore' ? 'Restauration…' : 'Restaurer cette sauvegarde…'}
           </button>
         </section>
@@ -229,6 +237,39 @@ export default function Sauvegarde({ language = 'fr' }) {
           </table>
         </div>
       </section>
+
+      {restoreConfirmOpen && validation && (
+        <div className="sauv-confirm-overlay" onMouseDown={(event) => event.target === event.currentTarget && !busy && setRestoreConfirmOpen(false)}>
+          <section className="g sauv-confirm-card" role="dialog" aria-modal="true" aria-labelledby="sauv-confirm-title">
+            <h2 id="sauv-confirm-title">Confirmer la restauration</h2>
+            <p>Remplacer les données actuelles par cette sauvegarde ?</p>
+            <p className="sauv-confirm-count">
+              {validation.envelopes_count} <span>{language === 'ar' ? 'أظرف' : 'enveloppes'}</span> · {validation.operations_count} <span>{language === 'ar' ? 'عمليات' : 'opérations'}</span>
+            </p>
+            <p>Une copie de l'état actuel sera créée avant la restauration.</p>
+            <div className="sauv-confirm-actions">
+              <button className="btn" type="button" onClick={() => setRestoreConfirmOpen(false)} disabled={!!busy}>Annuler</button>
+              <button className="btn danger" type="button" onClick={restore} disabled={!!busy}>
+                {busy === 'restore' ? 'Restauration…' : 'Confirmer'}
+              </button>
+            </div>
+          </section>
+        </div>
+      )}
+
+      {restoreComplete && (
+        <div className="sauv-confirm-overlay">
+          <section className="g sauv-confirm-card" role="dialog" aria-modal="true" aria-labelledby="sauv-complete-title">
+            <h2 id="sauv-complete-title">Restauration terminée</h2>
+            <p>Les données ont été restaurées. Rechargez l’application pour les afficher.</p>
+            <div className="sauv-confirm-actions">
+              <button className="btn primary" type="button" onClick={() => window.location.reload()}>
+                Recharger l’application
+              </button>
+            </div>
+          </section>
+        </div>
+      )}
     </>
   );
 }

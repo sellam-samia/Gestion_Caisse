@@ -13,12 +13,8 @@ const INITIAL = {
   format: "1 234,56",
   centimes: true,
   motifs: ["Collecte du vendredi", "Facture électricité", "Achat matériel", "Zakat reçue", "Don"],
-  periode: "mensuelle",
-  du: "2026-12-01",
-  au: "2026-12-31",
   alertes: false,
   negatifs: false,
-  comportement: "avertissement",
   enveloppes: [],
   autoBackup: true,
   autoBackupDir: "",
@@ -54,6 +50,7 @@ function Grip() {
 export default function Parametres({ onLock, onDataChange, onLanguageChange }) {
   const [s, setS] = useState(INITIAL);
   const [original, setOriginal] = useState(INITIAL);
+  const [pinActuel, setPinActuel] = useState("");
   const [nouveauMotif, setNouveauMotif] = useState("");
   const [message, setMessage] = useState("");
   const [loading, setLoading] = useState(true);
@@ -73,12 +70,8 @@ export default function Parametres({ onLock, onDataChange, onLanguageChange }) {
         symbole: settings.currency_symbol ?? "€",
         format: ({ SPACE_COMMA: "1 234,56", DOT_COMMA: "1.234,56", COMMA_DOT: "1,234.56" })[settings.number_format] ?? "1 234,56",
         centimes: settings.show_cents === 1,
-        periode: ({ MONTHLY: "mensuelle", YEARLY: "annuelle", CUSTOM: "libre" })[settings.period_mode] ?? "mensuelle",
-        du: settings.period_start ?? INITIAL.du,
-        au: settings.period_end ?? INITIAL.au,
         alertes: settings.alerts_enabled === 1,
         negatifs: settings.allow_negative === 1,
-        comportement: settings.negative_mode === "CONFIRM" ? "confirmation" : "avertissement",
         enveloppes: envelopes.map((envelope) => ({
           id: envelope.id,
           nom: envelope.name,
@@ -119,9 +112,16 @@ export default function Parametres({ onLock, onDataChange, onLanguageChange }) {
     set("enveloppes", copie);
   };
 
-  const pinOk = !s.pinActif || (s.pin.length >= 4 && s.pin.length <= 8 && s.pin === s.pinConfirm) || (original.pinActif && s.pin === "");
+  const desactivationPin = original.pinActif && !s.pinActif;
+  const pinOk = desactivationPin
+    ? pinActuel.length >= 4 && pinActuel.length <= 8
+    : !s.pinActif || (s.pin.length >= 4 && s.pin.length <= 8 && s.pin === s.pinConfirm) || (original.pinActif && s.pin === "");
 
   const enregistrer = async () => {
+    if (desactivationPin && !pinOk) {
+      setMessage("Saisissez le PIN actuel (4 à 8 chiffres) pour désactiver la protection.");
+      return;
+    }
     if (!pinOk) {
       setMessage("Les deux codes PIN doivent être identiques (4 à 8 chiffres).");
       return;
@@ -141,19 +141,11 @@ export default function Parametres({ onLock, onDataChange, onLanguageChange }) {
           showCents: s.centimes,
         }),
       });
-      await api("/api/settings/period", {
-        method: "PUT",
-        body: JSON.stringify({
-          periodMode: ({ mensuelle: "MONTHLY", annuelle: "YEARLY", libre: "CUSTOM" })[s.periode],
-          ...(s.periode === "libre" ? { periodStart: s.du, periodEnd: s.au } : {}),
-        }),
-      });
       await api("/api/settings/alerts", {
         method: "PUT",
         body: JSON.stringify({
           alertsEnabled: s.alertes,
           allowNegative: s.negatifs,
-          negativeMode: s.comportement === "confirmation" ? "CONFIRM" : "WARN",
         }),
       });
       await api("/api/settings/backup", {
@@ -167,11 +159,9 @@ export default function Parametres({ onLock, onDataChange, onLanguageChange }) {
       onLanguageChange?.(s.langue);
 
       if (original.pinActif && !s.pinActif) {
-        const currentPin = window.prompt("Saisissez le code PIN actuel pour désactiver la protection.");
-        if (currentPin === null) throw new Error("Désactivation du PIN annulée.");
         await api("/api/settings/pin", {
           method: "DELETE",
-          body: JSON.stringify({ currentPin }),
+          body: JSON.stringify({ currentPin: pinActuel }),
         });
       } else if (s.pinActif && s.pin) {
         await api("/api/settings/pin", {
@@ -185,6 +175,7 @@ export default function Parametres({ onLock, onDataChange, onLanguageChange }) {
       const updated = { ...s, pin: "", pinConfirm: "" };
       setS(updated);
       setOriginal(updated);
+      setPinActuel("");
       await onDataChange?.();
       setMessage("Paramètres enregistrés dans le backend.");
     } catch (saveError) {
@@ -218,6 +209,7 @@ export default function Parametres({ onLock, onDataChange, onLanguageChange }) {
 
   const annuler = () => {
     setS({ ...original, pin: "", pinConfirm: "" });
+    setPinActuel("");
     onLanguageChange?.(original.langue);
     setMessage("");
   };
@@ -332,33 +324,6 @@ export default function Parametres({ onLock, onDataChange, onLanguageChange }) {
           </section>
 
           <section className="g par-card">
-            <h2>Périodes budgétaires</h2>
-            <div className="par-radios">
-              {[
-                ["mensuelle", "Mensuelle"],
-                ["annuelle", "Annuelle"],
-                ["libre", "Libre (dates au choix)"],
-              ].map(([valeur, label]) => (
-                <label className="par-radio" key={valeur}>
-                  <input type="radio" name="periode" checked={s.periode === valeur} onChange={() => set("periode", valeur)} />
-                  {label}
-                </label>
-              ))}
-            </div>
-            <div className="par-two">
-              <label className="par-field">
-                <span className="lbl">Du</span>
-                <input className="par-in" type="date" value={s.du} onChange={onText("du")} disabled={s.periode !== "libre"} />
-              </label>
-              <label className="par-field">
-                <span className="lbl">Au</span>
-                <input className="par-in" type="date" value={s.au} onChange={onText("au")} disabled={s.periode !== "libre"} />
-              </label>
-            </div>
-            <p className="par-note">Les opérations du journal et du tableau de bord suivent la période choisie.</p>
-          </section>
-
-          <section className="g par-card">
             <h2>Sauvegarde automatique</h2>
             <label className="par-check">
               <input type="checkbox" checked={s.autoBackup} onChange={onCheck("autoBackup")} />
@@ -391,20 +356,6 @@ export default function Parametres({ onLock, onDataChange, onLanguageChange }) {
               <input type="checkbox" checked={s.negatifs} onChange={onCheck("negatifs")} />
               Autoriser les soldes négatifs
             </label>
-            <span className="lbl">Comportement</span>
-            <div className="par-radios">
-              <label className="par-radio">
-                <input type="radio" name="comportement" checked={s.comportement === "avertissement"} onChange={() => set("comportement", "avertissement")} disabled={!s.negatifs} />
-                Avertissement simple
-              </label>
-              <label className="par-radio">
-                <input type="radio" name="comportement" checked={s.comportement === "confirmation"} onChange={() => set("comportement", "confirmation")} disabled={!s.negatifs} />
-                Demander une confirmation
-              </label>
-            </div>
-            <p className="par-note">
-              Si le découvert n’est pas autorisé, une dépense sans solde suffisant ouvre la fenêtre « Solde insuffisant ».
-            </p>
           </section>
 
           <section className="g par-card">
@@ -430,27 +381,46 @@ export default function Parametres({ onLock, onDataChange, onLanguageChange }) {
           <section className="g par-card">
             <h2>Sécurité</h2>
             <label className="par-check">
-              <input type="checkbox" checked={s.pinActif} onChange={onCheck("pinActif")} />
+              <input
+                type="checkbox"
+                checked={s.pinActif}
+                onChange={(event) => {
+                  set("pinActif", event.target.checked);
+                  setPinActuel("");
+                }}
+              />
               Protéger l’application par un code PIN
             </label>
-            <div className="par-two">
+            {desactivationPin ? (
               <label className="par-field">
-                <span className="lbl">Nouveau code PIN</span>
+                <span className="lbl">Code PIN actuel</span>
                 <input
                   className="par-in" type="password" inputMode="numeric" maxLength={8}
-                  value={s.pin} disabled={!s.pinActif}
-                  onChange={(e) => set("pin", e.target.value.replace(/\D/g, "").slice(0, 8))}
+                  autoComplete="current-password"
+                  value={pinActuel}
+                  onChange={(event) => setPinActuel(event.target.value.replace(/\D/g, "").slice(0, 8))}
                 />
               </label>
-              <label className="par-field">
-                <span className="lbl">Confirmer</span>
-                <input
-                  className="par-in" type="password" inputMode="numeric" maxLength={8}
-                  value={s.pinConfirm} disabled={!s.pinActif}
-                  onChange={(e) => set("pinConfirm", e.target.value.replace(/\D/g, "").slice(0, 8))}
-                />
-              </label>
-            </div>
+            ) : (
+              <div className="par-two">
+                <label className="par-field">
+                  <span className="lbl">Nouveau code PIN</span>
+                  <input
+                    className="par-in" type="password" inputMode="numeric" maxLength={8}
+                    value={s.pin} disabled={!s.pinActif}
+                    onChange={(e) => set("pin", e.target.value.replace(/\D/g, "").slice(0, 8))}
+                  />
+                </label>
+                <label className="par-field">
+                  <span className="lbl">Confirmer</span>
+                  <input
+                    className="par-in" type="password" inputMode="numeric" maxLength={8}
+                    value={s.pinConfirm} disabled={!s.pinActif}
+                    onChange={(e) => set("pinConfirm", e.target.value.replace(/\D/g, "").slice(0, 8))}
+                  />
+                </label>
+              </div>
+            )}
             <p className="par-note">Le code est demandé à chaque ouverture. Le PIN doit contenir 4 à 8 chiffres. Pour désactiver la protection, votre PIN actuel sera demandé.</p>
             <button className="btn par-full" type="button" onClick={() => onLock?.()}>Verrouiller maintenant</button>
           </section>

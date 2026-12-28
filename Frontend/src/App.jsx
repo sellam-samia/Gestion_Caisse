@@ -118,6 +118,8 @@ export default function App() {
   const [selectedEnvelope, setSelectedEnvelope] = useState(null);
   const [envelopeDetails, setEnvelopeDetails] = useState(null);
   const [detailLoading, setDetailLoading] = useState(false);
+  const [archivePending, setArchivePending] = useState(null);
+  const [archiving, setArchiving] = useState(false);
   const [envelopeForm, setEnvelopeForm] = useState({ open: false, envelope: null });
   const [modal, setModal] = useState({ open: false, type: 'entree' });
   const [insufficient, setInsufficient] = useState(null);
@@ -140,6 +142,15 @@ export default function App() {
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }, [page]);
+
+  useEffect(() => {
+    if (!archivePending || archiving) return undefined;
+    const handleKeyDown = (event) => {
+      if (event.key === 'Escape') setArchivePending(null);
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [archivePending, archiving]);
 
   const period = useMemo(() => monthPeriod(month), [month]);
   const periodLabel = useMemo(
@@ -310,16 +321,24 @@ export default function App() {
     refreshAfterChange();
   };
 
-  const archiveEnvelope = async (envelope) => {
-    if (!window.confirm(`Archiver « ${envelope.name} » ?\nSon historique et son solde seront conservés.`)) return;
+  const archiveEnvelope = (envelope) => setArchivePending(envelope);
+
+  const confirmArchiveEnvelope = async () => {
+    if (!archivePending || archiving) return;
+    const envelope = archivePending;
+    setArchiving(true);
     try {
       await api(`/api/envelopes/${envelope.id}/archive`, { method: 'POST' });
+      setArchivePending(null);
       setSelectedEnvelope(null);
       setEnvelopeDetails(null);
       setPage('archived');
       await loadDashboard();
     } catch (actionError) {
+      setArchivePending(null);
       setError(actionError.message);
+    } finally {
+      setArchiving(false);
     }
   };
 
@@ -335,7 +354,7 @@ export default function App() {
 
   const saveOperation = async (operation) => {
     const isIncome = operation.type === 'entree';
-    await api(`/api/operations/${isIncome ? 'income' : 'expense'}`, {
+    const created = await api(`/api/operations/${isIncome ? 'income' : 'expense'}`, {
       method: 'POST',
       body: JSON.stringify({
         envelopeId: Number(operation.envelopeId),
@@ -345,6 +364,26 @@ export default function App() {
         reference: operation.ref,
       }),
     });
+    if (operation.file) {
+      const upload = new FormData();
+      upload.append('file', operation.file);
+      try {
+        await api(`/api/attachments/operation/${created.id}/upload`, {
+          method: 'POST',
+          body: upload,
+        });
+      } catch (uploadError) {
+        try {
+          await api(`/api/operations/${created.id}`, { method: 'DELETE' });
+        } catch (rollbackError) {
+          setModal((current) => ({ ...current, open: false }));
+          setError(`L’opération ${created.id} a été créée, mais le justificatif n’a pas pu être enregistré (${uploadError.message}). L’annulation de l’opération a également échoué (${rollbackError.message}).`);
+          await refreshAfterChange();
+          return;
+        }
+        throw uploadError;
+      }
+    }
     setModal((current) => ({ ...current, open: false }));
     refreshAfterChange();
   };
@@ -502,7 +541,7 @@ export default function App() {
             onOpenHistory={() => setPage('journal')}
           />
         )}
-        {page === 'journal' && <Journal onOperation={openOperation} />}
+        {page === 'journal' && <Journal onOperation={openOperation} language={language} />}
         {page === 'loans' && (
           <Loans
             onDataChange={refreshAfterChange}
@@ -527,6 +566,29 @@ export default function App() {
           </div>
         )}
       </main>
+
+      {archivePending && (
+        <div className="om-overlay" onMouseDown={(event) => event.target === event.currentTarget && !archiving && setArchivePending(null)}>
+          <section className="om-card" role="alertdialog" aria-modal="true" aria-labelledby="archive-confirm-title" aria-describedby="archive-confirm-message">
+            <div className="om-head">
+              <h2 id="archive-confirm-title">{language === 'ar' ? 'أرشفة الظرف؟' : 'Archiver cette enveloppe ?'}</h2>
+            </div>
+            <p id="archive-confirm-message">
+              {language === 'ar'
+                ? <>هل تريد أرشفة «{archivePending.name}»؟ سيُحتفظ بسجل الظرف ورصيده.</>
+                : <>Archiver «{archivePending.name}» ? Son historique et son solde seront conservés.</>}
+            </p>
+            <div className="om-actions">
+              <button className="btn" type="button" onClick={() => setArchivePending(null)} disabled={archiving} autoFocus>
+                {language === 'ar' ? 'إلغاء' : 'Annuler'}
+              </button>
+              <button className="btn primary" type="button" onClick={confirmArchiveEnvelope} disabled={archiving}>
+                {language === 'ar' ? 'أرشفة' : 'Archiver'}
+              </button>
+            </div>
+          </section>
+        </div>
+      )}
 
       <OperationModal
         key={`${modal.open}-${modal.type}-${operationEnvelopeId}`}

@@ -13,15 +13,6 @@ function IconFichier() {
   );
 }
 
-function IconImprimante() {
-  return (
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-      strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="M6 9V3h12v6" /><rect x="4" y="9" width="16" height="9" rx="2" /><path d="M7 14h10v7H7z" />
-    </svg>
-  );
-}
-
 const now = new Date();
 const currentMonth = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
 const periodOptions = Array.from({ length: 24 }, (_, index) => {
@@ -31,12 +22,6 @@ const periodOptions = Array.from({ length: 24 }, (_, index) => {
     label: new Intl.DateTimeFormat(getLocale(document.documentElement.lang), { month: 'long', year: 'numeric' }).format(date),
   };
 });
-const datasetOptions = [
-  ['operations', 'Opérations'],
-  ['envelopes', 'Enveloppes et soldes'],
-  ['loans', 'Emprunts'],
-  ['verifications', 'Vérifications du coffre'],
-];
 
 function periodQuery(month) {
   const [year, value] = month.split('-').map(Number);
@@ -57,10 +42,8 @@ export default function Rapport() {
   const [settings, setSettings] = useState({});
   const [dashboard, setDashboard] = useState(null);
   const [inclureHistorique, setInclureHistorique] = useState(true);
-  const [choix, setChoix] = useState({ operations: true, envelopes: true, loans: false, verifications: false });
   const [busy, setBusy] = useState('');
   const [error, setError] = useState('');
-  const [lastPdf, setLastPdf] = useState(null);
 
   const range = useMemo(() => periodQuery(periode), [periode]);
   const query = useMemo(() => new URLSearchParams(range).toString(), [range]);
@@ -85,8 +68,6 @@ export default function Rapport() {
     return () => { active = false; };
   }, [query]);
 
-  const toggle = (key) => setChoix((current) => ({ ...current, [key]: !current[key] }));
-
   const generatePdf = async (kind) => {
     setBusy(kind);
     try {
@@ -97,42 +78,6 @@ export default function Rapport() {
           : `/api/reports/loans?history=${inclureHistorique}`;
       const file = await api(path);
       download(file);
-      if (kind === 'global') setLastPdf(file);
-      setError('');
-    } catch (actionError) {
-      setError(actionError.message);
-    } finally {
-      setBusy('');
-    }
-  };
-
-  const exportData = async (format) => {
-    const datasets = Object.entries(choix).filter(([, checked]) => checked).map(([name]) => name);
-    if (!datasets.length) {
-      setError('Sélectionnez au moins un jeu de données à exporter.');
-      return;
-    }
-    setBusy(format);
-    try {
-      const params = new URLSearchParams({ datasets: datasets.join(','), ...range });
-      const result = await api(`/api/reports/export.${format}?${params}`);
-      (format === 'csv' ? result.files : [result]).forEach(download);
-      setError('');
-    } catch (actionError) {
-      setError(actionError.message);
-    } finally {
-      setBusy('');
-    }
-  };
-
-  const printPdf = async () => {
-    if (!lastPdf) return;
-    setBusy('print');
-    try {
-      await api('/api/reports/print', {
-        method: 'POST',
-        body: JSON.stringify({ file: lastPdf.file_name }),
-      });
       setError('');
     } catch (actionError) {
       setError(actionError.message);
@@ -195,19 +140,6 @@ export default function Rapport() {
             </button>
           </section>
 
-          <section className="g rap-card">
-            <h2>Export Excel / CSV</h2>
-            <p>Choisissez les données à exporter pour {periodLabel}.</p>
-            <div className="rap-checks">
-              {datasetOptions.map(([key, label]) => (
-                <label key={key}><input type="checkbox" checked={choix[key]} onChange={() => toggle(key)} />{label}</label>
-              ))}
-            </div>
-            <div className="rap-row rap-push">
-              <button className="btn primary" type="button" onClick={() => exportData('xlsx')} disabled={!!busy}>{busy === 'xlsx' ? 'Export…' : 'Excel (.xlsx)'}</button>
-              <button className="btn" type="button" onClick={() => exportData('csv')} disabled={!!busy}>{busy === 'csv' ? 'Export…' : 'CSV'}</button>
-            </div>
-          </section>
         </div>
 
         <aside className="g rap-preview">
@@ -233,9 +165,6 @@ export default function Rapport() {
             {!dashboard && <p role="status">Chargement de l’aperçu…</p>}
           </div>
           <div className="rap-row">
-            <button className="btn" type="button" onClick={printPdf} disabled={!lastPdf || !!busy}>
-              <IconImprimante />{busy === 'print' ? 'Impression…' : 'Imprimer le dernier PDF'}
-            </button>
             <button className="btn primary" type="button" onClick={() => generatePdf('global')} disabled={!!busy}>
               {busy === 'global' ? 'Génération…' : 'Télécharger le relevé'}
             </button>

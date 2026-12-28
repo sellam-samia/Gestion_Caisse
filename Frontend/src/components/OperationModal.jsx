@@ -5,6 +5,8 @@ const MOTIFS_PAR_DEFAUT = {
   entree: ["Collecte du vendredi", "Don", "Zakat reçue"],
   sortie: ["Facture électricité", "Achat matériel", "Produits de nettoyage"],
 };
+const MAX_FILE_BYTES = 10 * 1024 * 1024;
+const FILE_EXTENSIONS = new Set(["jpg", "jpeg", "png", "pdf"]);
 
 const euro = (n) =>
   new Intl.NumberFormat("fr-FR", { style: "currency", currency: "EUR" })
@@ -54,7 +56,7 @@ export default function OperationModal({
   const [date, setDate] = useState(aujourdhui());
   const [motif, setMotif] = useState("");
   const [reference, setReference] = useState("");
-  const [fichier, setFichier] = useState("");
+  const [fichier, setFichier] = useState(null);
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState("");
 
@@ -86,8 +88,8 @@ export default function OperationModal({
 
   const enregistrer = async () => {
     if (!valide || saving) return;
-    if (fichier) {
-      setSaveError("L’enregistrement des justificatifs n’est pas encore relié. Retirez le fichier pour enregistrer l’opération sans pièce jointe.");
+    if (fichier && insuffisant) {
+      setSaveError("Les justificatifs ne peuvent pas encore être ajoutés aux sorties avec solde insuffisant. Retirez le fichier ou choisissez une enveloppe suffisamment approvisionnée.");
       return;
     }
     if (insuffisant) {
@@ -118,7 +120,7 @@ export default function OperationModal({
         date,
         reason: motif.trim(),
         ref: reference.trim(),
-        fileName: fichier,
+        file: fichier,
       });
       onClose?.();
     } catch (error) {
@@ -202,17 +204,42 @@ export default function OperationModal({
           <div className="om-filerow">
             <label className="btn om-file">
               <IconTrombone />Joindre une photo ou un scan
-              <input key={fichier} type="file" accept="image/*,.pdf" hidden onChange={(e) => { setFichier(e.target.files[0]?.name ?? ""); setSaveError(""); }} />
+              <input
+                key={`${fichier?.name ?? "no-file"}-${fichier?.lastModified ?? ""}`}
+                type="file"
+                accept=".jpg,.jpeg,.png,.pdf,image/jpeg,image/png,application/pdf"
+                hidden
+                onChange={(event) => {
+                  const file = event.target.files?.[0] ?? null;
+                  setSaveError("");
+                  if (file) {
+                    const extension = file.name.split(".").pop()?.toLowerCase();
+                    if (!FILE_EXTENSIONS.has(extension)) {
+                      event.target.value = "";
+                      setFichier(null);
+                      setSaveError("Format non accepté (JPG, PNG ou PDF uniquement).");
+                      return;
+                    }
+                    if (file.size === 0 || file.size > MAX_FILE_BYTES) {
+                      event.target.value = "";
+                      setFichier(null);
+                      setSaveError(file.size === 0 ? "Le fichier est vide." : "Fichier trop volumineux (10 Mo maximum).");
+                      return;
+                    }
+                  }
+                  setFichier(file);
+                }}
+              />
             </label>
             {fichier && (
               <span className="om-note">
-                {fichier} · non enregistré
-                <button className="link" type="button" onClick={() => { setFichier(""); setSaveError(""); }}>Retirer</button>
+                {fichier.name} · non enregistré
+                <button className="link" type="button" onClick={() => { setFichier(null); setSaveError(""); }}>Retirer</button>
               </span>
             )}
           </div>
           {!fichier && (
-            <p className="om-note">Aucun justificatif. L’envoi des fichiers sera disponible prochainement.</p>
+            <p className="om-note">Aucun justificatif. Joignez un fichier JPG, PNG ou PDF (10 Mo maximum).</p>
           )}
         </div>
 

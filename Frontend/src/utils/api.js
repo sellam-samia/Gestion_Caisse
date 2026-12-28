@@ -4,11 +4,12 @@ export const apiHref = (path) => `${API_BASE}${path}`;
 
 export async function api(path, options = {}) {
   let response;
+  const isFormData = typeof FormData !== 'undefined' && options.body instanceof FormData;
   try {
     response = await fetch(apiHref(path), {
       ...options,
       headers: {
-        ...(options.body ? { 'Content-Type': 'application/json' } : {}),
+        ...(options.body && !isFormData ? { 'Content-Type': 'application/json' } : {}),
         ...options.headers,
       },
     });

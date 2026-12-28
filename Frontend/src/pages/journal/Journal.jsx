@@ -41,7 +41,7 @@ const parseAmount = (text) => {
   return Number.isFinite(amount) ? Math.round(amount * 100) : NaN;
 };
 
-export default function Journal({ onOperation }) {
+export default function Journal({ onOperation, language = 'fr' }) {
   const [rows, setRows] = useState([]);
   const [filters, setFilters] = useState(INITIAL_FILTERS);
   const [envelopes, setEnvelopes] = useState([]);
@@ -53,6 +53,8 @@ export default function Journal({ onOperation }) {
   const [error, setError] = useState('');
   const [editing, setEditing] = useState(null);
   const [saving, setSaving] = useState(false);
+  const [pendingRemoval, setPendingRemoval] = useState(null);
+  const [deleting, setDeleting] = useState(false);
 
   const setFilter = (key) => (event) => {
     setPage(1);
@@ -116,13 +118,30 @@ export default function Journal({ onOperation }) {
     return () => { active = false; };
   }, [fetchData, applyData]);
 
-  const remove = async (row) => {
-    if (!window.confirm(`Supprimer « ${row.reason} » (${euro(row.amount)}) ?`)) return;
+  useEffect(() => {
+    if (!pendingRemoval || deleting) return undefined;
+    const handleKeyDown = (event) => {
+      if (event.key === 'Escape') setPendingRemoval(null);
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [pendingRemoval, deleting]);
+
+  const remove = (row) => setPendingRemoval(row);
+
+  const confirmRemoval = async () => {
+    if (!pendingRemoval || deleting) return;
+    const row = pendingRemoval;
+    setDeleting(true);
     try {
       await api(`/api/operations/${row.id}`, { method: 'DELETE' });
+      setPendingRemoval(null);
       await reload();
     } catch (actionError) {
+      setPendingRemoval(null);
       setError(actionError.message);
+    } finally {
+      setDeleting(false);
     }
   };
 
@@ -309,6 +328,31 @@ export default function Journal({ onOperation }) {
               <button className="btn primary" type="submit" disabled={saving}>{saving ? 'Enregistrement…' : 'Enregistrer'}</button>
             </div>
           </form>
+        </div>
+      )}
+
+      {pendingRemoval && (
+        <div className="om-overlay" onMouseDown={(event) => event.target === event.currentTarget && !deleting && setPendingRemoval(null)}>
+          <section className="om-card" role="alertdialog" aria-modal="true" aria-labelledby="delete-confirm-title" aria-describedby="delete-confirm-message">
+            <div className="om-head">
+              <h2 id="delete-confirm-title">{language === 'ar' ? 'تأكيد الحذف' : 'Confirmer la suppression'}</h2>
+            </div>
+            <p id="delete-confirm-message">
+              {language === 'ar'
+                ? <>هل تريد حذف «{pendingRemoval.reason}» ({euro(pendingRemoval.amount)})؟</>
+                : <>Supprimer «{pendingRemoval.reason}» ({euro(pendingRemoval.amount)}) ?</>}
+            </p>
+            <div className="om-actions">
+              <button className="btn" type="button" onClick={() => setPendingRemoval(null)} disabled={deleting} autoFocus>
+                {language === 'ar' ? 'إلغاء' : 'Annuler'}
+              </button>
+              <button className="btn danger" type="button" onClick={confirmRemoval} disabled={deleting}>
+                {deleting
+                  ? (language === 'ar' ? 'جارٍ الحذف…' : 'Suppression…')
+                  : (language === 'ar' ? 'حذف' : 'Supprimer')}
+              </button>
+            </div>
+          </section>
         </div>
       )}
     </>
