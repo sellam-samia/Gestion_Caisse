@@ -40,7 +40,7 @@ function mapLoan(loan) {
   };
 }
 
-export default function Loans({ onExportPdf, onDataChange }) {
+export default function Loans({ onDataChange }) {
   const [loans, setLoans] = useState([]);
   const [history, setHistory] = useState([]);
   const [envelopes, setEnvelopes] = useState([]);
@@ -235,9 +235,6 @@ export default function Loans({ onExportPdf, onDataChange }) {
           <p>Dettes internes : le total du coffre n’est jamais modifié par un emprunt.</p>
         </div>
         <div className="head-actions">
-          <button className="btn" type="button" onClick={onExportPdf}>
-            <Icon name="file" size={18} />État des emprunts (PDF)
-          </button>
           <button className="btn" type="button" onClick={() => openCreateForm('transfer')} disabled={eligibleEnvelopes.length < 2}>
             <Icon name="swap" size={18} />Nouvelle permutation
           </button>

@@ -11,6 +11,7 @@
   font-family: var(--font);
   color: var(--ink);
   background: var(--page-bg);
+  scroll-behavior: smooth;
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
@@ -23,9 +24,10 @@
 
 body {
   min-width: 320px;
-  height: 100vh;
+  min-height: 100vh;
   margin: 0;
-  overflow: hidden;
+  overflow-x: hidden;
+  overflow-y: auto;
   background: var(--page-bg);
 }
 
@@ -73,8 +75,7 @@ p {
 
 .app {
   display: flex;
-  height: 100vh;
-  overflow: hidden;
+  min-height: 100vh;
 }
 
 .main {
@@ -82,12 +83,26 @@ p {
   flex: 1;
   flex-direction: column;
   gap: 20px;
-  height: 100vh;
+  min-height: 100vh;
   margin-left: 272px;
   min-width: 0;
-  overflow-y: auto;
-  overscroll-behavior: contain;
+  overflow: visible;
   padding: 32px 40px 48px;
+}
+
+.main > * {
+  animation: page-enter 220ms ease-out both;
+}
+
+@keyframes page-enter {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
 .app-loading {
@@ -721,5 +736,6 @@ p {
   *::after {
     scroll-behavior: auto !important;
     transition: none !important;
+    animation: none !important;
   }
 }

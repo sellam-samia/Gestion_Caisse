@@ -146,7 +146,7 @@ export default function Sauvegarde({ language = 'fr' }) {
       {message && <div className="sauv-banner" role="status">{message}</div>}
       <div className="sauv-banner">
         {last
-          ? `✓ Dernière sauvegarde réussie · ${formatDate(last.created_at, language)} · ${last.target_path}`
+          ? `✓ Dernière sauvegarde réussie · ${formatDate(last.created_at, language)} · ${last.target_path || '—'}`
           : 'Aucune sauvegarde réussie enregistrée.'}
       </div>
 

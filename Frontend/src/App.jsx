@@ -14,7 +14,7 @@ import EnvelopeForm from './components/EnvelopeForm.jsx';
 import Archived from './components/Archived.jsx';
 import OperationModal from './components/OperationModal.jsx';
 import InsufficientFundsModal from './components/InsufficientFundsModal.jsx';
-import { api, apiHref, euro } from './utils/api.js';
+import { api, euro } from './utils/api.js';
 import { applyArabicTranslations, getInitialLanguage, getLocale, normalizeLanguage, stopArabicTranslations } from './i18n.js';
 
 const PAGES = ['dash', 'journal', 'loans', 'backup', 'reports', 'audit', 'guide', 'settings', 'envelope', 'archived'];
@@ -136,6 +136,10 @@ export default function App() {
     if (isArabic) applyArabicTranslations();
     else stopArabicTranslations();
   }, [language]);
+
+  useEffect(() => {
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }, [page]);
 
   const period = useMemo(() => monthPeriod(month), [month]);
   const periodLabel = useMemo(
@@ -502,7 +506,6 @@ export default function App() {
         {page === 'loans' && (
           <Loans
             onDataChange={refreshAfterChange}
-            onExportPdf={() => window.open(apiHref('/api/reports/loans'), '_blank', 'noopener')}
           />
         )}
         {page === 'audit' && <Audit />}
