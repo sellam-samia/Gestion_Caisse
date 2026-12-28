@@ -2,6 +2,7 @@ import Icon from './Icon.jsx';
 import ZakhrafaPattern from './ZakhrafaPattern.jsx';
 import { structure } from '../data.js';
 import { translate } from '../i18n.js';
+import domeLogo from '../assets/dome-logo.svg';
 
 export default function Sidebar({
   active,
@@ -32,7 +33,7 @@ export default function Sidebar({
     <aside className="sidebar">
       <ZakhrafaPattern />
       <div className="sb-brand">
-        <div className="sb-logo"><Icon name="mosque" size={28} color="#4a2f1a" stroke={2} /></div>
+        <div className="sb-logo"><img src={domeLogo} alt="" /></div>
         <div>
           <div className="sb-name">{structureName || structure.name}</div>
           <div className="sb-sub">{structure.subtitle}</div>

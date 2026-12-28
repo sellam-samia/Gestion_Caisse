@@ -1,5 +1,6 @@
 import { useState } from "react";
 import "./pin.css";
+import domeLogo from "../../assets/dome-logo.svg";
 
 const MIN_PIN_LENGTH = 4;
 const MAX_PIN_LENGTH = 8;
@@ -24,7 +25,7 @@ export default function Pin({ onUnlock, structureName, error = '', submitting = 
   return (
     <div className="pin-page">
       <div className="pin-card">
-        <div className="pin-logo">🕌</div>
+        <div className="pin-logo"><img src={domeLogo} alt="" /></div>
         <h1>{structureName || "Caisse"}</h1>
         <p className="pin-subtitle">
           Saisissez votre code PIN pour ouvrir la caisse

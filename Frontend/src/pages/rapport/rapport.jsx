@@ -15,14 +15,6 @@ function IconFichier() {
 
 const now = new Date();
 const currentMonth = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
-const periodOptions = Array.from({ length: 24 }, (_, index) => {
-  const date = new Date(now.getFullYear(), now.getMonth() - index, 1);
-  return {
-    value: `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`,
-    label: new Intl.DateTimeFormat(getLocale(document.documentElement.lang), { month: 'long', year: 'numeric' }).format(date),
-  };
-});
-
 function periodQuery(month) {
   const [year, value] = month.split('-').map(Number);
   return { start: `${month}-01`, end: `${month}-${String(new Date(year, value, 0).getDate()).padStart(2, '0')}` };
@@ -35,7 +27,14 @@ function download(file) {
   link.click();
 }
 
-export default function Rapport() {
+export default function Rapport({ language = 'fr' }) {
+  const periodOptions = useMemo(() => Array.from({ length: 24 }, (_, index) => {
+    const date = new Date(now.getFullYear(), now.getMonth() - index, 1);
+    return {
+      value: `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`,
+      label: new Intl.DateTimeFormat(getLocale(language), { month: 'long', year: 'numeric' }).format(date),
+    };
+  }), [language]);
   const [periode, setPeriode] = useState(currentMonth);
   const [enveloppeId, setEnveloppeId] = useState('');
   const [enveloppes, setEnveloppes] = useState([]);

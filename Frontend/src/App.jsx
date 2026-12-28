@@ -548,7 +548,7 @@ export default function App() {
           />
         )}
         {page === 'audit' && <Audit />}
-        {page === 'reports' && <Rapport />}
+        {page === 'reports' && <Rapport language={language} />}
         {page === 'backup' && <Sauvegarde language={language} />}
         {page === 'guide' && <Guide onNavigate={setPage} language={language} />}
         {page === 'settings' && (
