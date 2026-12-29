@@ -12,12 +12,6 @@ const LOCKED_TYPES = ['TRANSFER', 'LOAN', 'REPAYMENT'];
 const TYPE_KEYS = { IN: 'entree', OUT: 'sortie', TRANSFER: 'permutation', LOAN: 'permutation', REPAYMENT: 'remboursement' };
 const PAGE_SIZE = 25;
 
-const monthOptions = Array.from({ length: 24 }, (_, index) => {
-  const date = new Date(today.getFullYear(), today.getMonth() - index, 1);
-  const value = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
-  return { value, label: new Intl.DateTimeFormat(getLocale(document.documentElement.lang), { month: 'long', year: 'numeric' }).format(date) };
-});
-
 function mapOperation(row) {
   const type = TYPE_KEYS[row.type] ?? 'permutation';
   return {
@@ -42,6 +36,11 @@ const parseAmount = (text) => {
 };
 
 export default function Journal({ onOperation, language = 'fr' }) {
+  const monthOptions = useMemo(() => Array.from({ length: 24 }, (_, index) => {
+    const date = new Date(today.getFullYear(), today.getMonth() - index, 1);
+    const value = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
+    return { value, label: new Intl.DateTimeFormat(getLocale(language), { month: 'long', year: 'numeric' }).format(date) };
+  }), [language]);
   const [rows, setRows] = useState([]);
   const [filters, setFilters] = useState(INITIAL_FILTERS);
   const [envelopes, setEnvelopes] = useState([]);
